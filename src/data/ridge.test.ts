@@ -27,6 +27,20 @@ test('nama pendek SIGMET menunjuk nama lengkap di registri', () => {
   assert.equal(namesSameVolcano('Lewotobi Laki-laki', 'LEWOTOBI'), true)
 })
 
+test('nama SIGMET yang didahului kata kejadian tetap dikenali', () => {
+  // Apa adanya dari feed 4 Des 2026. Karangetang tidak dipantau app ini.
+  const national = {
+    volcanoes: ['ERUPTION MT DUKONO', 'ERUPTION MT IBU', 'ERUPTION MT KARANGETANG', 'ERUPTION MT SEMERU'],
+  }
+  const items = ridgeItems({ volcanoes: VOLCANOES, selectedId: 'sinabung', selectedAviation: 'clear', national })
+  assert.deepEqual(
+    items.filter((i) => i.ash === 'ada').map((i) => i.id),
+    ['semeru', 'ibu', 'dukono'],
+  )
+  assert.equal(namesSameVolcano('Dukono', 'ERUPTION MT'), false)
+  assert.equal(namesSameVolcano('Ibu', 'ERUPTION MT IBU KOTA'), false)
+})
+
 test('kata umum saja tidak menunjuk gunung mana pun', () => {
   assert.equal(namesSameVolcano('Anak Krakatau', 'ANAK'), false)
   assert.equal(namesSameVolcano('Ili Lewotolok', 'ILI'), false)

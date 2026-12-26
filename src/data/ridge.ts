@@ -37,16 +37,34 @@ const tokens = (name: string) =>
 const PREFIXES = new Set(['ANAK', 'ILI', 'GUNUNG'])
 
 /**
+ * Kata yang menerangkan kejadian, bukan nama. Medan nama di SIGMET sering
+ * berbunyi "ERUPTION MT DUKONO", bukan "DUKONO" saja.
+ */
+const SIGMET_NOISE = new Set([
+  'ERUPTION',
+  'ERUPTING',
+  'VOLCANO',
+  'VOLCANIC',
+  'ASH',
+  'VA',
+  'MT',
+  'MOUNT',
+  'MOUNTAIN',
+])
+
+/**
  * Apakah satu nama dari daftar SIGMET nasional menunjuk gunung ini.
  *
  * Penerbit SIGMET menulis nama pendek ("KRAKATAU", "LEWOTOLOK"), registri app
  * menulis nama lengkap ("Anak Krakatau", "Ili Lewotolok"). Cocok bila setiap
- * kata khas di nama SIGMET ada di nama registri. Kata awalan umum tidak
- * dihitung, jadi "ANAK" saja tidak pernah menunjuk Anak Krakatau.
+ * kata khas di nama SIGMET ada di nama registri. Kata awalan umum dan kata
+ * penerang kejadian ("ERUPTION MT") tidak dihitung, jadi "ANAK" saja tidak pernah menunjuk Anak Krakatau.
  */
 export function namesSameVolcano(registryName: string, sigmetName: string): boolean {
   const have = new Set(tokens(registryName))
-  const want = tokens(sigmetName).filter((t) => !PREFIXES.has(t))
+  const want = tokens(sigmetName).filter(
+    (t) => !PREFIXES.has(t) && !SIGMET_NOISE.has(t),
+  )
   return want.length > 0 && want.every((t) => have.has(t))
 }
 
