@@ -1,0 +1,73 @@
+name: Penyegar data
+
+# Rantai yang menerbitkan ulang situs tiap ~30 menit. Cron GitHub tidak cukup:
+# '*/30' yang dulu dipakai nyatanya berjalan dengan jeda median hampir lima jam.
+# Di sini jedanya dipegang wait timer milik environment `jeda-30-menit`, lalu
+# run ini memicu deploy dan memicu dirinya sendiri untuk putaran berikutnya.
+#
+# Menyalakan: jalankan workflow "Penjaga penyegar" (atau yang ini) dari tab
+# Actions. Mematikan: nonaktifkan "Penjaga penyegar" dulu, lalu yang ini, dan
+# batalkan run yang sedang menunggu.
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+# Hanya satu rantai yang hidup. Run berikutnya antre sampai run ini selesai, dan
+# pemicuan ganda saling menggantikan di antrean. Jangan disatukan dengan grup
+# `pages`: grup itu membatalkan run yang sedang berjalan.
+concurrency:
+  group: penyegar-data
+  cancel-in-progress: false
+
+jobs:
+  mulai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      detik: ${{ steps.catat.outputs.detik }}
+    steps:
+      - id: catat
+        run: echo "detik=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+  segarkan:
+    needs: mulai
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: jeda-30-menit
+      deployment: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      # Environment yang terhapus dibuat ulang GitHub tanpa timer. Tanpa cek ini
+      # rantainya akan berputar terus tanpa jeda.
+      - name: Pastikan jedanya benar-benar terjadi
+        env:
+          MULAI: ${{ needs.mulai.outputs.detik }}
+        run: |
+          JEDA=$(( $(date +%s) - ${MULAI:?waktu mulai kosong} ))
+          echo "Jeda sebenarnya: $JEDA detik"
+          if [ "$JEDA" -lt 1500 ]; then
+            echo "::error::Jeda hanya $JEDA detik. Periksa wait timer 30 menit di Settings, Environments, jeda-30-menit. Rantai dihentikan."
+            exit 1
+          fi
+
+      # Deploy yang gagal dipicu tidak boleh memutus rantai.
+      - name: Picu deploy
+        continue-on-error: true
+        run: gh api -X POST "repos/$REPO/actions/workflows/deploy-pages.yml/dispatches" -f ref=main
+
+      - name: Picu putaran berikutnya
+        run: |
+          for COBA in 1 2 3 4 5; do
+            if gh api -X POST "repos/$REPO/actions/workflows/penyegar-data.yml/dispatches" -f ref=main; then
+              echo "Putaran berikutnya terpicu pada percobaan ke-$COBA"
+              exit 0
+            fi
+            sleep $(( COBA * 15 ))
+          done
+          echo "::error::Putaran berikutnya gagal dipicu. Penjaga penyegar akan menyalakannya lagi."
+          exit 1

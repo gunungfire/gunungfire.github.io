@@ -1,0 +1,37 @@
+name: Penjaga penyegar
+
+# Menyalakan lagi rantai "Penyegar data" bila putus. Jadwalnya sengaja terpisah:
+# GitHub mematikan workflow berjadwal setelah 60 hari repo tanpa aktivitas, dan
+# deploy maupun penyegar tidak boleh ikut mati. Cron boleh telat berjam-jam di
+# sini, karena yang bergantung padanya hanya pemulihan, bukan jeda 30 menitnya.
+on:
+  schedule:
+    # Bukan di awal jam, saat antrean cron GitHub paling padat.
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:
+  group: penjaga-penyegar
+  cancel-in-progress: false
+
+jobs:
+  periksa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Nyalakan rantai bila putus
+        run: |
+          HIDUP=$(gh api "repos/$REPO/actions/workflows/penyegar-data.yml/runs?per_page=20" \
+            --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [ "$HIDUP" -gt 0 ]; then
+            echo "Rantai masih hidup ($HIDUP run belum selesai)"
+            exit 0
+          fi
+          gh api -X POST "repos/$REPO/actions/workflows/penyegar-data.yml/dispatches" -f ref=main
+          echo "::notice::Rantai tadinya putus, sudah dinyalakan lagi"
