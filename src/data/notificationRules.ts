@@ -23,7 +23,7 @@ export const NOTIFICATION_RULES: NotificationRule[] = [
   {
     id: 'ash',
     label: 'Kualitas udara memburuk di wilayah saya',
-    note: 'Maksimal satu kali per 3 jam, dari model CAMS.',
+    note: 'Maksimal satu kali per 3 jam untuk tiap gunung, dari model CAMS.',
     locked: false,
   },
   {

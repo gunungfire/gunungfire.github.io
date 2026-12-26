@@ -96,8 +96,9 @@ test('SIGMET yang habis jendelanya tidak dikabarkan sebagai peringatan turun', (
       aviationHeadline: sesudah.headline,
       aqi: null,
       newestQuake: null,
+      nowMs: Date.parse('2026-12-04T12:31:00.000Z'),
     },
-    { aviation: sebelum.id, aqiBandMax: null, newestQuakeISO: null },
+    { aviation: sebelum.id, aqiBandMax: null, newestQuakeISO: null, airAlert: null },
     { evac: true, level: true, ash: true, quake: true },
   )
   assert.deepEqual(alerts, [])
