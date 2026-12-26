@@ -1,14 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { describeDataState, type DataStateView } from '../data/dataState'
 import { LEVELS } from '../data/levels'
-import { parseLiveBundle } from '../data/live'
+import { newestFetchISO, parseLiveBundle } from '../data/live'
+import {
+  dueForFetch,
+  emptyFeed,
+  feedStatus,
+  receiveFeed,
+  type LiveFeedResult,
+} from '../data/liveFeed'
 import { getSnapshot, SEISMIC_SEED } from '../data/snapshot'
 import { minutesBetween } from '../lib/format'
 import type {
-  DataStateId,
+  DemoDataStateId,
   FeedStatus,
   LevelId,
-  LiveBundle,
   VolcanoLevel,
   VolcanoSnapshot,
 } from '../types'
@@ -16,23 +22,15 @@ import type { DemoState } from './useDemo'
 import type { VolcanoRef } from '../types'
 
 const DEFAULT_LEVEL: LevelId = 'siaga'
-const POLL_MS = 30_000
-/** Snapshot di server hanya berubah setiap kali CI berjalan, jadi tak perlu rapat. */
-const LIVE_POLL_MS = 5 * 60_000
-const SEISMIC_TICK_MS = 5_200
+/** Tik jam layar: umur data dihitung ulang, dan pengambilan yang gagal diulang. */
+const TICK_MS = 30_000
 /** Satu berkas per gunung: yang diunduh hanya gunung yang sedang dipantau. */
 const liveUrl = (volcanoId: string) =>
   `${import.meta.env.BASE_URL}data/live-${volcanoId}.json`
 
-/**
- * 'absent' = deploy ini memang tidak membawa snapshot (404), jadi app jalan
- * dengan data contoh dan itu bukan kegagalan jaringan.
- */
-type LiveFetchState = 'loading' | 'ok' | 'absent' | 'failed'
-
 /** Ages picked so each demo state reads like a plausible real one. */
 const DEMO_CONDITION: Record<
-  DataStateId,
+  DemoDataStateId,
   { status: FeedStatus; ageMinutes: number }
 > = {
   fresh: { status: 'ok', ageMinutes: 1 },
@@ -55,9 +53,14 @@ export function useVolcanoFeed(
   const [nowISO, setNowISO] = useState(() => new Date().toISOString())
   const [lastSyncISO, setLastSyncISO] = useState(nowISO)
   const [online, setOnline] = useState(() => navigator.onLine)
-  const [seismicHourly, setSeismicHourly] = useState(SEISMIC_SEED)
-  const [live, setLive] = useState<LiveBundle | null>(null)
-  const [liveFetch, setLiveFetch] = useState<LiveFetchState>('loading')
+  const [feed, setFeed] = useState(() => emptyFeed(volcano.id))
+  const requestSeq = useRef(0)
+  const lastLoadMs = useRef(0)
+  // Pada gambar pertama sesudah ganti gunung, isinya masih milik gunung lama.
+  // Dibaca sebagai belum ada, supaya tidak tampil maupun dikabarkan sekejap
+  // atas nama gunung yang baru.
+  const current = feed.volcanoId === volcano.id ? feed : emptyFeed(volcano.id)
+  const live = current.live
 
   useEffect(() => {
     const goOnline = () => setOnline(true)
@@ -77,21 +80,25 @@ export function useVolcanoFeed(
    */
   const loadLive = useCallback(
     async (signal?: AbortSignal) => {
-    try {
-      const res = await fetch(liveUrl(volcano.id), { cache: 'no-store', signal })
-      if (res.status === 404) {
-        setLiveFetch('absent')
-        return
+      const volcanoId = volcano.id
+      const seq = ++requestSeq.current
+      lastLoadMs.current = Date.now()
+      const receive = (result: LiveFeedResult) =>
+        setFeed((prev) => receiveFeed(prev, { volcanoId, seq, result }))
+      try {
+        const res = await fetch(liveUrl(volcanoId), { cache: 'no-store', signal })
+        if (res.status === 404) {
+          receive({ kind: 'absent' })
+          return
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        const parsed = parseLiveBundle(await res.json())
+        if (!parsed) throw new Error('bentuk live.json tidak dikenali')
+        receive({ kind: 'ok', live: parsed })
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        receive({ kind: 'failed' })
       }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const parsed = parseLiveBundle(await res.json())
-      if (!parsed) throw new Error('bentuk live.json tidak dikenali')
-      setLive(parsed)
-      setLiveFetch('ok')
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return
-      setLiveFetch((prev) => (prev === 'absent' ? prev : 'failed'))
-    }
     },
     [volcano.id],
   )
@@ -99,28 +106,47 @@ export function useVolcanoFeed(
   useEffect(() => {
     // Ganti gunung berarti data lama tidak berlaku lagi; jangan dibiarkan
     // terlihat sekejap sebagai milik gunung yang baru dipilih.
-    setLive(null)
-    setLiveFetch('loading')
+    setFeed(emptyFeed(volcano.id))
     const controller = new AbortController()
     loadLive(controller.signal)
-    const id = setInterval(() => loadLive(), LIVE_POLL_MS)
-    return () => {
-      controller.abort()
-      clearInterval(id)
-    }
+    return () => controller.abort()
+  }, [loadLive, volcano.id])
+
+  /**
+   * Pada kunjungan pertama, berkas di atas diambil sebelum service worker
+   * memegang halaman, jadi salinannya tidak tersimpan. Diambil sekali lagi
+   * begitu ia mulai memegang; tanpa ini, orang yang langsung kehilangan sinyal
+   * tidak punya salinan apa pun.
+   */
+  useEffect(() => {
+    const sw = navigator.serviceWorker
+    if (!sw) return
+    const onControl = () => void loadLive()
+    sw.addEventListener('controllerchange', onControl)
+    return () => sw.removeEventListener('controllerchange', onControl)
   }, [loadLive])
 
-  const sync = useCallback(() => {
+  const moveClock = useCallback(() => {
     const iso = new Date().toISOString()
     setNowISO(iso)
-    if (navigator.onLine) {
-      setLastSyncISO(iso)
-      loadLive()
-    }
-  }, [loadLive])
+    if (navigator.onLine) setLastSyncISO(iso)
+  }, [])
+
+  const sync = useCallback(() => {
+    moveClock()
+    if (navigator.onLine) void loadLive()
+  }, [moveClock, loadLive])
 
   useEffect(() => {
-    const id = setInterval(sync, POLL_MS)
+    const id = setInterval(() => {
+      moveClock()
+      const sinceMs = Date.now() - lastLoadMs.current
+      if (navigator.onLine && dueForFetch(current.fetch, sinceMs)) void loadLive()
+    }, TICK_MS)
+    return () => clearInterval(id)
+  }, [moveClock, loadLive, current.fetch])
+
+  useEffect(() => {
     // Tik berkala diredam peramban saat tab terkubur di latar, jadi halaman
     // yang ditinggal lalu dibuka lagi bisa memajang angka setengah jam lalu
     // sampai tik berikutnya tiba. Kembali melihat layar berarti menyegarkan.
@@ -128,38 +154,17 @@ export function useVolcanoFeed(
       if (document.visibilityState === 'visible') sync()
     }
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', sync)
     return () => {
-      clearInterval(id)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', sync)
     }
   }, [sync])
-
-  const liveStatus: FeedStatus = !online
-    ? 'offline'
-    : liveFetch === 'failed'
-      ? 'failed'
-      : 'ok'
-
-  // Seismograf contoh hanya bergerak selama belum ada data sungguhan dan
-  // bacaan memang sedang mengalir.
-  const hasLiveSeismic = liveFetch === 'ok' && live !== null
-  useEffect(() => {
-    if (hasLiveSeismic) return
-    if (demo.dataState ? demo.dataState !== 'fresh' : liveStatus !== 'ok') return
-    const id = setInterval(() => {
-      setSeismicHourly((bars) =>
-        bars
-          .slice(1)
-          .concat([Math.max(8, Math.round(18 + Math.random() * 14))]),
-      )
-    }, SEISMIC_TICK_MS)
-    return () => clearInterval(id)
-  }, [demo.dataState, liveStatus, hasLiveSeismic])
 
   const condition = demo.dataState
     ? DEMO_CONDITION[demo.dataState]
     : {
-        status: liveStatus,
+        status: feedStatus(current, online),
         ageMinutes: Math.max(0, minutesBetween(lastSyncISO, nowISO)),
       }
 
@@ -167,6 +172,8 @@ export function useVolcanoFeed(
   // Mode demo memaksakan kondisi buatan, jadi data sungguhan dilepas dulu agar
   // keduanya tidak tercampur di layar.
   const liveForSnapshot = demo.dataState ? null : live
+  const seismicHourly = demo.dataState ? SEISMIC_SEED : undefined
+  const hasData = demo.dataState !== null || newestFetchISO(live) !== null
 
   const snapshot = useMemo(
     () =>
@@ -193,11 +200,12 @@ export function useVolcanoFeed(
   const dataState = useMemo(
     () =>
       describeDataState({
+        hasData,
         status: snapshot.status,
         updatedAtISO: snapshot.updatedAtISO,
         nowISO,
       }),
-    [snapshot.status, snapshot.updatedAtISO, nowISO],
+    [hasData, snapshot.status, snapshot.updatedAtISO, nowISO],
   )
 
   return { snapshot, level: LEVELS[levelId], dataState, refresh: sync }

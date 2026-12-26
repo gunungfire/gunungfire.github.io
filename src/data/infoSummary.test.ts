@@ -7,11 +7,9 @@ const SINABUNG: InfoSummaryInput = {
   aviationShort: 'tidak ada peringatan aktif',
   aviationAction: 'Tidak ada pembatasan dari peringatan abu',
   national: { total: 5 },
-  position: null,
-  radiusKm: 5,
+  userKm: null,
   aqi: 67,
   windDirection: 'Barat daya',
-  windSample: false,
   seismicHourly: [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
   seismicSample: false,
   population: { rings: [{ radiusKm: 30, people: 479170 }, { radiusKm: 5, people: 14444 }, { radiusKm: 10, people: 68371 }] },
@@ -45,17 +43,21 @@ test('yang belum terbaca dikatakan belum terbaca, bukan nol', () => {
   for (const v of Object.values(s)) assert.doesNotMatch(v, /\b0 (jiwa|kejadian)/)
 })
 
-test('data contoh dikatakan contoh', () => {
-  const s = infoSummaries({ ...SINABUNG, seismicSample: true, windSample: true, windDirection: 'Barat laut' })
-  assert.match(s.gempa, /contoh/)
-  assert.doesNotMatch(s.gempa, /\d+ kejadian/)
-  assert.match(s.udara, /barat laut \(contoh\)/)
+test('gempa dan angin yang tak terbaca tidak diganti angka contoh', () => {
+  const s = infoSummaries({ ...SINABUNG, seismicSample: true, seismicHourly: [], windDirection: null })
+  assert.equal(s.gempa, 'Katalog gempa belum terbaca')
+  assert.equal(s.udara, 'AQI 67, sedang · arah angin belum terbaca')
 })
 
-test('posisi menyebut jarak dan vonis zona', () => {
-  const s = infoSummaries({ ...SINABUNG, position: { km: 3.24, verdict: 'di dalam' } })
-  assert.equal(s.posisi, '3,2 km dari kawah, di dalam radius 5 km')
-  const jauh = infoSummaries({ ...SINABUNG, position: { km: 41.6, verdict: 'di luar' } })
-  assert.equal(jauh.posisi, '42 km dari kawah, di luar radius 5 km')
+test('data contoh mode demo dikatakan contoh', () => {
+  const s = infoSummaries({ ...SINABUNG, seismicSample: true })
+  assert.match(s.gempa, /contoh/)
+  assert.doesNotMatch(s.gempa, /\d+ kejadian/)
+})
+
+test('posisi menyebut jarak saja, tanpa vonis zona dari radius contoh', () => {
+  const s = infoSummaries({ ...SINABUNG, userKm: 3.24 })
+  assert.equal(s.posisi, '3,2 km dari kawah')
+  assert.equal(infoSummaries({ ...SINABUNG, userKm: 41.6 }).posisi, '42 km dari kawah')
   assert.equal(infoSummaries(SINABUNG).posisi, 'Lokasi belum aktif')
 })

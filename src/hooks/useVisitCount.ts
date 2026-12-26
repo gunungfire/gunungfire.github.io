@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { APP_TITLE } from '../data/volcanoLink'
 import {
   normalizeSiteCode,
   parseVisitCount,
@@ -34,7 +35,9 @@ export function useVisitCount(show: boolean): VisitCount {
   useEffect(() => {
     const url = visitBeaconUrl(SITE_CODE, {
       path: window.location.pathname,
-      title: document.title,
+      // Bukan document.title: isinya nama gunung yang dibuka, sedangkan yang
+      // dihitung kunjungan ke app.
+      title: APP_TITLE,
       referrer: document.referrer,
       rnd: String(Math.random()).slice(2),
     })

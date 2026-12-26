@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react'
-import type { DataStateId, LevelId } from '../types'
+import type { DemoDataStateId, LevelId } from '../types'
 
 const LEVEL_IDS: LevelId[] = ['normal', 'waspada', 'siaga', 'awas']
-const DATA_STATE_IDS: DataStateId[] = ['fresh', 'stale', 'failed', 'offline']
+const DATA_STATE_IDS: DemoDataStateId[] = ['fresh', 'stale', 'failed', 'offline']
 
 export interface DemoState {
   enabled: boolean
   level: LevelId | null
-  dataState: DataStateId | null
+  dataState: DemoDataStateId | null
   showTransport: boolean
 }
 
@@ -22,7 +22,7 @@ function readFromUrl(): DemoState {
   const q = new URLSearchParams(window.location.search)
   if (q.get('demo') !== '1') return DEFAULT
   const level = q.get('level') as LevelId | null
-  const dataState = q.get('data') as DataStateId | null
+  const dataState = q.get('data') as DemoDataStateId | null
   return {
     enabled: true,
     level: level && LEVEL_IDS.includes(level) ? level : null,

@@ -43,7 +43,7 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # typecheck + build ke dist/
 npm run preview    # jalankan hasil build — service worker hanya aktif di sini
-npm test           # 85 tes
+npm test           # 168 tes
 npm run fetch:data # ambil sumber resmi sekali secara lokal
 ```
 
@@ -80,11 +80,13 @@ menunggu siklus 30 menit.
 
 Peta bukan salah satu tab, melainkan **latar seluruh app**. Isi lain duduk di
 lembar geser dengan tiga posisi: rendah untuk melihat peta, setengah untuk
-membaca sambil melihat, penuh untuk membaca saja. Di laptop lembar itu jadi
-panel kiri dan peta memakai sisa ruangnya.
+membaca sambil melihat, penuh untuk membaca saja. Di laptop dan di
+ponsel mendatar lembar itu jadi panel kiri dan peta memakai sisa ruangnya. Saat
+peta tinggal sedikit, kendali yang tidak muat disembunyikan (`src/lib/layout.ts`).
 
-Lima bagian di dalam lembar: **Status**, **Wilayah**, **Udara**, **Laporan**,
-**Panduan**.
+Dua tab di dalam lembar: **Status** menjawab ada abu atau tidak, **Info** memuat
+sisanya dalam delapan bagian terlipat (peringatan abu, posisi, udara, gempa,
+wilayah, level resmi, laporan, panduan).
 
 Peta hanya menggambar geometri sungguhan:
 
@@ -100,7 +102,13 @@ Peta hanya menggambar geometri sungguhan:
 Lingkaran radius diberi label **pembanding**, bukan zona terlarang — zona resmi
 hanya ditetapkan Badan Geologi. Setiap bentuk bisa diketuk untuk melihat
 sumbernya. Petak yang pernah dilihat disimpan service worker dua minggu supaya
-peta tetap terbaca saat sinyal hilang.
+peta tetap terbaca saat sinyal hilang. Data gunung yang pernah dibuka juga
+disimpan, tapi hanya dipakai saat jaringan tak menjawab, dan umurnya dihitung
+dari waktu pengambilan di dalam berkas.
+
+Gunung yang datanya belum ada tampil sebagai MEMUAT, GAGAL, atau OFFLINE dengan
+keterangan "belum ada data", tidak pernah LIVE. Angka contoh hanya ada di mode
+demo.
 
 ### Tema terang dan gelap
 
@@ -160,7 +168,8 @@ Karena itu `registerType` di `vite.config.ts` adalah `prompt`, bukan
 kemampuan offline tetap menyala sejak kunjungan pertama.
 
 Angka di layar tidak menunggu semua itu: snapshot diambil ulang tiap lima menit
-dan langsung disegarkan begitu layar kembali dilihat.
+dan langsung disegarkan begitu layar kembali dilihat atau jaringan tersambung
+lagi. Pengambilan yang gagal dicoba lagi tiap 30 detik.
 
 ---
 
@@ -256,7 +265,7 @@ src/
     regions.ts           isi khas wilayah per gunung, tidak boleh bocor antar gunung
     levels.ts            teks per level status (I–IV), radius, sejak kapan
     snapshot.ts          getSnapshot(): seluruh isi layar dalam satu objek
-    dataState.ts         segar / basi / gagal / offline + salinan teks bannernya
+    dataState.ts         memuat / segar / basi / gagal / offline + teks bannernya
     live.ts              parser berkas snapshot dari CI
     aviation.ts          keadaan peringatan abu; warna aksen seluruh layar
     aqi.ts               AQI dari PM2.5, tabel breakpoint US EPA
@@ -331,8 +340,9 @@ manifest, dan `navigateFallback` service worker ikut base tersebut.
 - **Titik kumpul masih perkiraan.** Jaraknya dihitung sungguhan dari GPS, tapi
   koordinatnya setingkat desa, bukan bangunan, dan belum dari BPBD. Cukup untuk
   mengurutkan mana yang terdekat, tidak cukup untuk menuntun langkah.
-- **Laporan warga belum terkirim ke mana pun**, dan alur verifikasi petugas belum
-  dirancang.
+- **Laporan warga belum punya penerima**, dan alur verifikasi petugas belum
+  dirancang. Tombolnya disembunyikan lewat `CITIZEN_REPORTS_ENABLED` di
+  `src/components/tabs/FeedTab.tsx` sampai keduanya ada.
 - **Notifikasi belum punya Push API**, jadi tidak sampai ke perangkat yang mati.
 
 `project/` berisi prototipe HTML dari Claude Design dan `chats/` transkrip

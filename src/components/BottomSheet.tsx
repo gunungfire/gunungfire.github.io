@@ -8,9 +8,7 @@ import {
   velocity,
   type Sample,
 } from '../lib/gesture'
-
-/** Di bawah lebar ini lembar geser menempel di bawah; di atasnya jadi panel kiri. */
-export const WIDE_PX = 1000
+import { usesSidePanel } from '../lib/layout'
 
 /**
  * Sisa layar di atas lembar saat dibuka penuh, bila induk belum mengukur
@@ -30,6 +28,7 @@ export interface SheetMetrics {
   wide: boolean
   /** Lebar panel kiri saat layar lebar; 0 saat lembar menempel di bawah. */
   panelWidth: number
+  viewportHeight: number
 }
 
 interface Props {
@@ -162,15 +161,20 @@ export function BottomSheet({
     [],
   )
 
-  const wide = viewport.w >= WIDE_PX
+  const wide = usesSidePanel(viewport.w, viewport.h)
   const snaps = snapPointsFor(viewport.h, topGap)
   const height = snaps[snap]
   const panelWidth = wide ? panelWidthFor(viewport.w) : 0
   const full = !wide && snap === snaps.length - 1
 
   useEffect(() => {
-    onMetrics({ height: wide ? 0 : height, wide, panelWidth })
-  }, [onMetrics, height, wide, panelWidth])
+    onMetrics({
+      height: wide ? 0 : height,
+      wide,
+      panelWidth,
+      viewportHeight: viewport.h,
+    })
+  }, [onMetrics, height, wide, panelWidth, viewport.h])
 
   /**
    * Pendengar sentuh dipasang sekali; nilai terbaru dibaca lewat ref supaya

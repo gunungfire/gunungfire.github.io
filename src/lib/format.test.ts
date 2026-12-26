@@ -1,9 +1,22 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { formatFeedTime } from './format.ts'
+import { formatDuration, formatFeedTime } from './format.ts'
 
 // 7 Sep 2026 10.30 WIB
 const now = '2026-09-07T03:30:00Z'
+
+test('umur lebih dari sehari ditulis dalam hari', () => {
+  assert.equal(formatDuration(539 * 60 + 44), '22 hari')
+  assert.equal(formatDuration(53 * 60 + 10), '2 hari 5 jam')
+  assert.equal(formatDuration(48 * 60), '2 hari')
+  assert.equal(formatDuration(24 * 60), '1 hari')
+})
+
+test('umur di bawah sehari tetap dalam jam dan menit', () => {
+  assert.equal(formatDuration(47), '47 menit')
+  assert.equal(formatDuration(120), '2 jam')
+  assert.equal(formatDuration(23 * 60 + 59.4), '23 jam 59 menit')
+})
 
 test('kejadian hari ini cukup jamnya', () => {
   assert.equal(formatFeedTime('2026-09-07T01:41:00Z', now), '08.41 WIB')

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { AQI_BANDS, aqiBand, aqiFromPm25 } from './aqi.ts'
+import { AQI_BANDS, aqiBand, aqiFromPm25, formatAqi } from './aqi.ts'
 
 test('titik patah tabel EPA dipetakan tepat ke batas kategorinya', () => {
   // Kalau interpolasinya meleset, angka di batas kategori akan berpindah
@@ -21,10 +21,18 @@ test('konsentrasi dipotong ke satu desimal seperti aturan EPA', () => {
   assert.equal(aqiFromPm25(9.19), 51)
 })
 
-test('nilai di luar tabel dikembalikan null, bukan dipaksa ke ujung skala', () => {
-  // AQI 500 yang sebenarnya tidak terdefinisi akan terbaca sebagai bencana
-  // yang terukur. Lebih baik indeksnya hilang.
-  assert.equal(aqiFromPm25(400), null)
+test('udara di atas ujung tabel terbaca berbahaya, bukan belum terbaca', () => {
+  for (const pm25 of [325.4, 325.5, 330, 800]) {
+    const aqi = aqiFromPm25(pm25)
+    assert.ok(aqi !== null, `PM2.5 ${pm25}`)
+    assert.equal(aqiBand(aqi).label, 'Berbahaya')
+    // Tanda plus menyatakan skalanya habis, supaya 500 tidak terbaca terukur.
+    assert.equal(formatAqi(aqi), '500+')
+  }
+  assert.equal(formatAqi(449), '449')
+})
+
+test('nilai yang bukan konsentrasi dikembalikan null', () => {
   assert.equal(aqiFromPm25(-1), null)
   assert.equal(aqiFromPm25(Number.NaN), null)
 })

@@ -83,11 +83,21 @@ export function formatFeedTime(iso: string, nowISO: string): string {
   return `${item.day} ${MONTHS_SHORT[item.month - 1]}${year}, ${formatTime(iso)}`
 }
 
-/** "47 menit", "1 jam 20 menit" — the wording the copy is written around. */
+/**
+ * "47 menit", "1 jam 20 menit", "2 hari 5 jam", "22 hari". Makin lama, makin
+ * kasar satuannya: "539 jam 44 menit" harus dihitung dulu sebelum terbaca lama.
+ */
 export function formatDuration(minutes: number): string {
   const m = Math.max(0, Math.round(minutes))
   if (m < 60) return `${m} menit`
   const hours = Math.floor(m / 60)
+  if (hours >= 24) {
+    const days = Math.floor(hours / 24)
+    const restHours = hours % 24
+    return days >= 7 || restHours === 0
+      ? `${days} hari`
+      : `${days} hari ${restHours} jam`
+  }
   const rest = m % 60
   return rest === 0 ? `${hours} jam` : `${hours} jam ${rest} menit`
 }

@@ -41,7 +41,9 @@ export function AviationCard({
         <span className="pill mono">
           {advisoryCount === null
             ? 'SIGMET gagal dimuat'
-            : `${advisoryCount} peringatan aktif`}
+            : status.id === 'unknown'
+              ? 'SIGMET kedaluwarsa'
+              : `${advisoryCount} peringatan aktif`}
         </span>
         <span className="pill mono">Radius pantau 500 km</span>
       </div>

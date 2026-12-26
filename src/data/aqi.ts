@@ -84,19 +84,29 @@ export const AQI_BANDS: AqiBand[] = [
   },
 ]
 
+/** Ujung skala. Udara bisa lebih buruk dari ini, indeksnya yang berhenti. */
+export const AQI_MAX = 500
+
 /**
- * Ubah konsentrasi PM2.5 menjadi indeks AQI. Nilai di luar tabel dikembalikan
- * null, bukan dipaksakan ke ujung skala — indeks yang tidak terdefinisi lebih
- * baik hilang daripada tampil sebagai 500 yang seolah terukur.
+ * Ubah konsentrasi PM2.5 menjadi indeks AQI. Di atas ujung tabel hasilnya
+ * ditahan di 500 dan ditulis "500+" lewat formatAqi: udara terburuk tidak boleh
+ * tampil sebagai "belum terbaca", karena saran kategorinya ikut hilang. Null
+ * hanya untuk nilai yang memang bukan konsentrasi.
  */
 export function aqiFromPm25(pm25: number): number | null {
   if (!Number.isFinite(pm25) || pm25 < 0) return null
   // EPA memotong konsentrasi ke satu desimal sebelum menghitung.
   const c = Math.floor(pm25 * 10) / 10
+  if (c > PM25_BREAKPOINTS[PM25_BREAKPOINTS.length - 1].cHi) return AQI_MAX
   const band = PM25_BREAKPOINTS.find((b) => c >= b.cLo && c <= b.cHi)
   if (!band) return null
   const ratio = (band.iHi - band.iLo) / (band.cHi - band.cLo)
   return Math.round(ratio * (c - band.cLo) + band.iLo)
+}
+
+/** Teks indeks di layar. "500+" karena di ujung skala angkanya batas bawah. */
+export function formatAqi(aqi: number): string {
+  return aqi >= AQI_MAX ? `${AQI_MAX}+` : `${aqi}`
 }
 
 export function aqiBand(aqi: number): AqiBand {

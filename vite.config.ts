@@ -58,6 +58,20 @@ export default defineConfig({
         navigateFallback: `${base}index.html`,
         runtimeCaching: [
           {
+            // Data gunung selalu diminta ke jaringan dulu; salinannya hanya
+            // dipakai saat jaringan tak menjawab. Umurnya tetap terbaca benar
+            // karena dihitung dari fetchedAt di dalam berkas, bukan dari kapan
+            // berkasnya diterima. Hanya 200: jawaban 404 tidak boleh disimpan.
+            urlPattern: /\/data\/live-[\w-]+\.json$/,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'live-data',
+              networkTimeoutSeconds: 10,
+              expiration: { maxEntries: 20 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\//,
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'google-fonts-stylesheets' },

@@ -41,6 +41,7 @@ export const LEVEL_COLORS: Record<LevelId, ColorSet> = {
 }
 
 export const DATA_STATE_COLORS: Record<DataStateId, ColorSet> = {
+  loading: set('--c-neutral', 30, 8),
   fresh: set('--c-safe', 35, 8),
   stale: set('--c-watch', 35, 8),
   failed: set('--c-danger', 35, 8),
@@ -66,6 +67,7 @@ export const DATA_STATE_COLORS: Record<DataStateId, ColorSet> = {
  * isyarat, dan bacaannya tetap lolos AA di kedua tema.
  */
 export const DATA_STATE_DIM: Record<DataStateId, number> = {
+  loading: 1,
   fresh: 1,
   stale: 0.9,
   failed: 0.9,

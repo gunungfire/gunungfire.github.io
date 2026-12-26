@@ -18,6 +18,11 @@ function readMemory(volcanoId: string): AlertMemory {
         typeof parsed.aqiBandMax === 'number' ? parsed.aqiBandMax : null,
       newestQuakeISO:
         typeof parsed.newestQuakeISO === 'string' ? parsed.newestQuakeISO : null,
+      airAlert:
+        typeof parsed.airAlert?.atMs === 'number' &&
+        typeof parsed.airAlert.bandMax === 'number'
+          ? parsed.airAlert
+          : null,
     }
   } catch {
     return EMPTY_MEMORY
@@ -80,6 +85,7 @@ export function useAlertWatcher(params: {
               distanceKm: newest.distanceKm,
             }
           : null,
+        nowMs: Date.now(),
       },
       memoryRef.current.memory,
       rules,

@@ -1,6 +1,5 @@
 import type { DataStateView } from '../data/dataState'
 import type { AshfallReport } from '../types'
-import { SampleTag } from './SampleTag'
 
 interface Props {
   ashfall: AshfallReport
@@ -13,12 +12,18 @@ export function AshWindCard({ ashfall, dataState }: Props) {
     <section className="ash dim">
       <div className="ash__split">
         <div className="ash__cell ash__cell--left">
-          <div className="ash__k">
-            Arah sebaran
-            {ashfall.windProvenance === 'sample' && <SampleTag />}
-          </div>
-          <div className="ash__v">{ashfall.windDirection}</div>
-          <div className="ash__d">angin {ashfall.windSpeedKmh} km/jam</div>
+          <div className="ash__k">Arah sebaran</div>
+          {ashfall.windDirection === null ? (
+            <>
+              <div className="ash__v ash__v--none">belum terbaca</div>
+              <div className="ash__d">data angin tidak tersedia</div>
+            </>
+          ) : (
+            <>
+              <div className="ash__v">{ashfall.windDirection}</div>
+              <div className="ash__d">angin {ashfall.windSpeedKmh} km/jam</div>
+            </>
+          )}
         </div>
         <div className="ash__cell">
           <div className="ash__k">Puncak kolom abu</div>

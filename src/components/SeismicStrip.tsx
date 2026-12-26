@@ -35,7 +35,12 @@ export const SeismicStrip = memo(function SeismicStrip({ hourly, sample, replayK
     () => hourly.reduce((a, b) => a + (Number.isFinite(b) && b > 0 ? b : 0), 0),
     [hourly],
   )
-  const resting = sample ? `${total} gempa · contoh` : `${total} gempa dalam 24 jam`
+  const unread = hourly.length === 0
+  const resting = unread
+    ? 'gempa belum terbaca'
+    : sample
+      ? `${total} gempa · contoh`
+      : `${total} gempa dalam 24 jam`
 
   const restore = useCallback(() => {
     cursorRef.current?.setAttribute('visibility', 'hidden')
@@ -107,9 +112,11 @@ export const SeismicStrip = memo(function SeismicStrip({ hourly, sample, replayK
         preserveAspectRatio="none"
         role="img"
         aria-label={
-          sample
-            ? 'Jejak gempa per jam, data contoh: belum tersambung ke katalog gempa.'
-            : `Jejak gempa per jam selama 24 jam terakhir: ${total} kejadian.`
+          unread
+            ? 'Jejak gempa per jam belum terbaca.'
+            : sample
+              ? 'Jejak gempa per jam, data contoh.'
+              : `Jejak gempa per jam selama 24 jam terakhir: ${total} kejadian.`
         }
         onPointerDown={onMove}
         onPointerMove={onMove}

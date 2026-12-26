@@ -29,8 +29,6 @@ interface Props {
   line: SectionLine
   advisories: AshAdvisory[] | null
   aviation: AviationStateId
-  /** Radius pembanding level saat ini, digambar sebagai pita merah di tanah. */
-  radiusKm: number
 }
 
 const BASIS_TEXT: Record<SectionLine['basis'], string> = {
@@ -56,7 +54,6 @@ export const CrossSection = memo(function CrossSection({
   line,
   advisories,
   aviation,
-  radiusKm,
 }: Props) {
   const figRef = useRef<HTMLElement | null>(null)
   const [W, setW] = useState(DEFAULT_W)
@@ -132,7 +129,6 @@ export const CrossSection = memo(function CrossSection({
   const { scale, spans, x, y, live } = geom
   const userKm = line.userKm
   const onScale = userKm !== null && !line.userOffScale
-  const inZone = onScale && userKm <= radiusKm
   const meX = onScale ? x(userKm) : x(line.spanKm * 0.62)
   const meY = onScale ? y(coneAltitudeKm(userKm, geom.summitKm)) : GROUND
 
@@ -140,7 +136,9 @@ export const CrossSection = memo(function CrossSection({
     live === null
       ? 'peringatan abu tak terbaca'
       : live.length === 0
-        ? 'ruang udara bersih'
+        ? aviation === 'unknown'
+          ? 'peringatan abu belum diketahui'
+          : 'ruang udara bersih'
         : spans.length === 0
           ? 'peringatan abu tidak memotong garis ini'
           : null
@@ -160,7 +158,7 @@ export const CrossSection = memo(function CrossSection({
         ? `${skyNote[0].toUpperCase()}${skyNote.slice(1)}.`
         : '',
     onScale
-      ? `Anda ${fmtKm(userKm)} km dari kawah${inZone ? `, di dalam radius ${radiusKm} km` : ''}.`
+      ? `Anda ${fmtKm(userKm)} km dari kawah.`
       : userKm !== null
         ? `Anda ${fmtKm(userKm)} km dari kawah, di luar gambar.`
         : 'Posisi Anda belum diketahui.',
@@ -220,7 +218,6 @@ export const CrossSection = memo(function CrossSection({
         )}
 
         <rect className="xsec__ground" x="0" y={GROUND} width={W} height={H - GROUND} />
-        <rect className="xsec__zone" x={x(0)} y={GROUND - 1.5} width={Math.max(0, x(Math.min(radiusKm, line.spanKm)) - x(0))} height="3" />
         <path className="xsec__mtn" d={geom.mountain} />
         <line className="xsec__tick" x1={x(0) + 8} x2={x(0) + 30} y1={geom.summitY} y2={geom.summitY} />
         <text className="xsec__summit" x={x(0) + 34} y={geom.summitY + 4}>
@@ -232,7 +229,7 @@ export const CrossSection = memo(function CrossSection({
 
         <g
           className="xsec__me"
-          data-zone={onScale ? (inZone ? 'in' : 'out') : userKm === null ? 'off' : 'far'}
+          data-zone={onScale ? 'on' : userKm === null ? 'off' : 'far'}
           transform={`translate(${meX.toFixed(1)} ${meY.toFixed(1)})`}
         >
           {userKm === null || onScale ? (

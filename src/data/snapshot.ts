@@ -1,5 +1,6 @@
-import { aqiFromPm25 } from './aqi'
-import { LEVELS } from './levels'
+import { aqiFromPm25 } from './aqi.ts'
+import { STALE_AFTER_MINUTES } from './dataState.ts'
+import { LEVELS } from './levels.ts'
 import {
   airSeverity,
   newestFetchISO,
@@ -12,14 +13,16 @@ import {
   readSigmetNational,
   readWindAloft,
   readAirports,
+  sourceOf,
   feetToMetres,
   ashHeadingDeg as toAshHeading,
   compassLabel,
   readQuakesFrom,
   readWaves,
   readWind,
-} from './live'
-import { pointInPolygon } from '../lib/geo'
+} from './live.ts'
+import { minutesBetween } from '../lib/format.ts'
+import { pointInPolygon } from '../lib/geo.ts'
 import type {
   AdvisoryValidity,
   AirportNearby,
@@ -33,8 +36,8 @@ import type {
   VolcanoRef,
   VolcanoSnapshot,
   WindLayer,
-} from '../types'
-import { EMERGENCY_CONTACTS, EMPTY_REGION, REGION_SAMPLES } from './regions'
+} from '../types.ts'
+import { EMERGENCY_CONTACTS, EMPTY_REGION, REGION_SAMPLES } from './regions.ts'
 
 const QUICK_ACTIONS = [
   { n: '01', text: 'Pakai masker saat di luar ruangan dan tutup tandon air.' },
@@ -68,6 +71,7 @@ const ASHFALL_STEPS = [
   },
 ]
 
+/** Hanya untuk mode demo. Di luar itu katalog yang tak terbaca tampil kosong. */
 export const SEISMIC_SEED = [
   2, 3, 2, 4, 6, 5, 7, 9, 8, 12, 14, 11, 16, 19, 17, 22, 26, 31, 28, 24, 21, 19,
   23, 27,
@@ -84,8 +88,9 @@ export interface SnapshotRequest {
   status: FeedStatus
   /** How old the newest reading is, in minutes. */
   ageMinutes: number
+  /** Batang gempa contoh untuk mode demo; tanpa ini, tak terbaca berarti kosong. */
   seismicHourly?: number[]
-  /** Hasil pengambilan sumber resmi; null berarti app jalan dengan data contoh. */
+  /** Hasil pengambilan sumber resmi; null berarti belum ada bacaan. */
   live?: LiveBundle | null
 }
 
@@ -170,7 +175,15 @@ export function getSnapshot(req: SnapshotRequest): VolcanoSnapshot {
   const eruption = readEruption(live)
   const aloft = readWindAloft(live)
   const airportList = readAirports(live)
-  const ashNational = readSigmetNational(live)
+  // Umur bacaan SIGMET dihitung dari sumbernya sendiri: sumber lain bisa saja
+  // baru, sedangkan yang satu ini sudah lama.
+  const sigmetFetchedISO = sourceOf(live, 'sigmet')?.fetchedAtISO ?? null
+  const ashReadingOutdated =
+    sigmetFetchedISO !== null &&
+    minutesBetween(sigmetFetchedISO, nowISO) >= STALE_AFTER_MINUTES
+  // Rekap nasional tidak membawa jendela berlaku, jadi bacaan lama tidak bisa
+  // dipakai untuk menyebut peringatan "sedang aktif" ataupun "tidak ada".
+  const ashNational = ashReadingOutdated ? null : readSigmetNational(live)
 
   // Selama ada sumber yang hidup, umur data dihitung dari pengambilan terakhir
   // yang berhasil — bukan dari jam simulasi.
@@ -298,16 +311,15 @@ export function getSnapshot(req: SnapshotRequest): VolcanoSnapshot {
     fetchedAtISO: nowISO,
 
     ashfall: {
-      windDirection: wind?.ashHeading ?? 'Barat laut',
+      windDirection: wind?.ashHeading ?? null,
       ashHeadingDeg: wind?.ashHeadingDeg ?? null,
-      windSpeedKmh: wind?.speedKmh ?? 11,
-      windProvenance: wind ? 'live' : 'sample',
+      windSpeedKmh: wind?.speedKmh ?? null,
       columnHeightM: null,
       columnDeltaM: null,
       advice: wind
         ? `Angin membawa abu ke arah ${wind.ashHeading.toLowerCase()}. Bila hujan abu terjadi, pakai masker di luar ruangan dan tutup tandon air.`
         : 'Arah sebaran abu belum bisa dihitung karena data angin tidak tersedia.',
-      source: wind ? 'Open-Meteo (angin permukaan)' : 'belum tersambung',
+      source: 'Open-Meteo (angin permukaan)',
     },
 
     quickActions: QUICK_ACTIONS,
@@ -330,9 +342,9 @@ export function getSnapshot(req: SnapshotRequest): VolcanoSnapshot {
         id: 'abu',
         label: 'Abu',
         note: [
-          sigmet?.advisories.some((a) => a.polygon)
+          liveAdvisories.some((a) => a.polygon)
             ? 'Area berarsir adalah poligon peringatan abu apa adanya dari otoritas penerbangan (SIGMET).'
-            : 'Belum ada poligon peringatan abu yang bisa digambar untuk gunung ini.',
+            : 'Tidak ada poligon peringatan abu berlaku yang bisa digambar untuk gunung ini.',
           wind
             ? `Garis putus-putus adalah arah angin permukaan terkini, ${wind.ashHeading.toLowerCase()} ${wind.speedKmh} km/jam — panjangnya jarak tempuh satu jam, bukan batas jatuhnya abu.`
             : 'Arah angin belum bisa dibaca.',
@@ -365,7 +377,7 @@ export function getSnapshot(req: SnapshotRequest): VolcanoSnapshot {
 
     villages: region.villages,
 
-    seismicHourly: quakes?.hourly ?? req.seismicHourly ?? SEISMIC_SEED,
+    seismicHourly: quakes?.hourly ?? req.seismicHourly ?? [],
 
     quakeTypes: [],
 
@@ -391,7 +403,9 @@ export function getSnapshot(req: SnapshotRequest): VolcanoSnapshot {
     observedWaveHeightM: waves?.waveHeightM ?? null,
     seismicSource: quakes
       ? `Katalog ${quakeCatalog}`
-      : 'Seismograf pos pengamatan (data contoh)',
+      : req.seismicHourly
+        ? 'Seismograf pos pengamatan (data contoh)'
+        : 'Katalog gempa EMSC/USGS',
     seismicLabel: quakes
       ? 'Gempa tektonik tiap jam, 24 jam terakhir'
       : 'Kegempaan tiap jam, 24 jam terakhir',
@@ -402,6 +416,7 @@ export function getSnapshot(req: SnapshotRequest): VolcanoSnapshot {
     airports,
     ashNational,
     ashAdvisories: advisories,
+    ashReadingOutdated,
     air: air
       ? {
           so2: air.so2,
@@ -417,6 +432,8 @@ export function getSnapshot(req: SnapshotRequest): VolcanoSnapshot {
       : null,
     seismicNote: quakes
       ? describeQuakes(quakes.total, quakes.total7d, quakes.radiusKm, quakeCatalog)
-      : 'Angka contoh. Kegempaan vulkanik hanya tersedia dari seismograf pos pengamatan PVMBG.',
+      : req.seismicHourly
+        ? 'Angka contoh. Kegempaan vulkanik hanya tersedia dari seismograf pos pengamatan PVMBG.'
+        : 'Katalog gempa belum bisa dimuat, jadi jumlah kejadiannya tidak diketahui.',
   }
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { DemoState } from '../hooks/useDemo'
-import type { DataStateId, LevelId } from '../types'
+import type { DemoDataStateId, LevelId } from '../types'
 
 const LEVEL_OPTIONS: { id: LevelId; label: string }[] = [
   { id: 'normal', label: 'Normal' },
@@ -9,7 +9,7 @@ const LEVEL_OPTIONS: { id: LevelId; label: string }[] = [
   { id: 'awas', label: 'Awas' },
 ]
 
-const DATA_OPTIONS: { id: DataStateId | null; label: string }[] = [
+const DATA_OPTIONS: { id: DemoDataStateId | null; label: string }[] = [
   { id: null, label: 'Otomatis' },
   { id: 'fresh', label: 'Live' },
   { id: 'stale', label: 'Basi' },

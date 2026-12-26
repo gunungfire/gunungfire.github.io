@@ -4,9 +4,9 @@ import type { AviationStatus } from '../../data/aviation'
 import type { DataStateView } from '../../data/dataState'
 import type { GeolocationState } from '../../hooks/useGeolocation'
 import { formatAge } from '../../lib/format'
-import { distanceKm, zoneVerdict } from '../../lib/geo'
+import { distanceKm } from '../../lib/geo'
 import type { SectionLine } from '../../lib/section'
-import type { VolcanoLevel, VolcanoSnapshot } from '../../types'
+import type { VolcanoSnapshot } from '../../types'
 import { CrossSection } from '../CrossSection'
 import { QuickFacts } from '../QuickFacts'
 import { SeismicStrip } from '../SeismicStrip'
@@ -14,7 +14,6 @@ import type { InfoSectionId } from '../../data/infoSummary'
 
 interface Props {
   snapshot: VolcanoSnapshot
-  level: VolcanoLevel
   dataState: DataStateView
   aviation: AviationStatus
   geo: GeolocationState
@@ -30,7 +29,6 @@ interface Props {
  */
 export function StatusTab({
   snapshot,
-  level,
   dataState,
   aviation,
   geo,
@@ -41,19 +39,18 @@ export function StatusTab({
   const fresh = dataState.id === 'fresh'
 
   // Data yang tidak segar tidak boleh terdengar sepasti data segar: titik di
-  // akhir jawaban berganti tanda tanya.
-  const word = fresh ? aviation.verdict : aviation.verdict.replace(/\.$/, '?')
+  // akhir jawaban berganti tanda tanya. "Belum diketahui" sudah mengatakannya.
+  const word = fresh || aviation.id === 'unknown' ? aviation.verdict : aviation.verdict.replace(/\.$/, '?')
   const wordColor = !fresh
     ? 'var(--c-text-3)'
     : aviation.id === 'clear'
       ? 'var(--c-text)'
       : aviation.colors.color
 
-  const position = useMemo(() => {
-    if (!geo.fix) return null
-    const km = distanceKm({ lat: geo.fix.lat, lon: geo.fix.lon }, snapshot.volcano)
-    return { km, verdict: zoneVerdict(km, level.radiusKm, geo.fix.accuracyM) }
-  }, [geo.fix, snapshot.volcano, level.radiusKm])
+  const userKm = useMemo(
+    () => (geo.fix ? distanceKm(geo.fix, snapshot.volcano) : null),
+    [geo.fix, snapshot.volcano],
+  )
 
   const aqi = snapshot.air?.aqi ?? null
   const band = aqi === null ? null : aqiBand(aqi)
@@ -82,7 +79,6 @@ export function StatusTab({
           line={section}
           advisories={snapshot.ashAdvisories}
           aviation={aviation.id}
-          radiusKm={level.radiusKm}
         />
       </div>
 
@@ -93,9 +89,7 @@ export function StatusTab({
       />
 
       <QuickFacts
-        distanceKm={position?.km ?? null}
-        verdict={position?.verdict ?? null}
-        radiusKm={level.radiusKm}
+        distanceKm={userKm}
         geoStatus={geo.status}
         onEnableLocation={geo.request}
         aqi={aqi}
@@ -103,7 +97,7 @@ export function StatusTab({
         onOpenLevel={() => onOpenInfo('level')}
       />
 
-      {dataState.isFailed && (
+      {dataState.isFailed && dataState.hasData && (
         <div className="failnote stview__pad">
           <div className="failnote__t">Data terbaru gagal dimuat</div>
           <div className="failnote__n">

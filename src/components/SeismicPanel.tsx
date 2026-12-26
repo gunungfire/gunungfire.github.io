@@ -23,6 +23,14 @@ export function SeismicPanel({
   onSelectHour,
 }: Props) {
   const bars = snapshot.seismicHourly
+  if (bars.length === 0) {
+    return (
+      <p className="emptynote">
+        Katalog gempa untuk {snapshot.volcano.name} belum terbaca, jadi jumlah
+        kejadian per jam tidak bisa ditampilkan.
+      </p>
+    )
+  }
   // Radius yang sepi menghasilkan semua batang nol; tanpa penjaga ini tinggi
   // batang menjadi NaN dan grafiknya hilang sama sekali.
   const max = Math.max(1, ...bars)
