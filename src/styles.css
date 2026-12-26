@@ -3879,10 +3879,6 @@ a.row__tel:hover {
   fill: var(--c-rock);
 }
 
-.xsec__zone {
-  fill: var(--c-danger);
-}
-
 .xsec__mtn {
   fill: var(--c-rock);
   stroke: var(--c-rock-rim);

@@ -297,7 +297,6 @@ export default function App() {
         {tab === 'status' ? (
           <StatusTab
             snapshot={snapshot}
-            level={level}
             dataState={dataState}
             aviation={aviation}
             geo={geo}

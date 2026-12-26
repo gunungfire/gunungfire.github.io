@@ -6,7 +6,7 @@ import type { GeolocationState } from '../../hooks/useGeolocation'
 import { formatAge } from '../../lib/format'
 import { distanceKm } from '../../lib/geo'
 import type { SectionLine } from '../../lib/section'
-import type { VolcanoLevel, VolcanoSnapshot } from '../../types'
+import type { VolcanoSnapshot } from '../../types'
 import { CrossSection } from '../CrossSection'
 import { QuickFacts } from '../QuickFacts'
 import { SeismicStrip } from '../SeismicStrip'
@@ -14,7 +14,6 @@ import type { InfoSectionId } from '../../data/infoSummary'
 
 interface Props {
   snapshot: VolcanoSnapshot
-  level: VolcanoLevel
   dataState: DataStateView
   aviation: AviationStatus
   geo: GeolocationState
@@ -30,7 +29,6 @@ interface Props {
  */
 export function StatusTab({
   snapshot,
-  level,
   dataState,
   aviation,
   geo,
@@ -81,7 +79,6 @@ export function StatusTab({
           line={section}
           advisories={snapshot.ashAdvisories}
           aviation={aviation.id}
-          radiusKm={level.radiusKm}
         />
       </div>
 

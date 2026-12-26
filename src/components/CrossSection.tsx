@@ -29,8 +29,6 @@ interface Props {
   line: SectionLine
   advisories: AshAdvisory[] | null
   aviation: AviationStateId
-  /** Radius pembanding level saat ini, digambar sebagai pita merah di tanah. */
-  radiusKm: number
 }
 
 const BASIS_TEXT: Record<SectionLine['basis'], string> = {
@@ -56,7 +54,6 @@ export const CrossSection = memo(function CrossSection({
   line,
   advisories,
   aviation,
-  radiusKm,
 }: Props) {
   const figRef = useRef<HTMLElement | null>(null)
   const [W, setW] = useState(DEFAULT_W)
@@ -221,7 +218,6 @@ export const CrossSection = memo(function CrossSection({
         )}
 
         <rect className="xsec__ground" x="0" y={GROUND} width={W} height={H - GROUND} />
-        <rect className="xsec__zone" x={x(0)} y={GROUND - 1.5} width={Math.max(0, x(Math.min(radiusKm, line.spanKm)) - x(0))} height="3" />
         <path className="xsec__mtn" d={geom.mountain} />
         <line className="xsec__tick" x1={x(0) + 8} x2={x(0) + 30} y1={geom.summitY} y2={geom.summitY} />
         <text className="xsec__summit" x={x(0) + 34} y={geom.summitY + 4}>
