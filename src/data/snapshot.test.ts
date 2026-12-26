@@ -59,6 +59,15 @@ test('daftar SIGMET kosong yang baru dibaca berarti bersih, yang lama belum dike
   assert.equal(baca('2026-12-27T09:00:00.000Z', live).aviation.id, 'unknown')
 })
 
+test('poligon peringatan yang sudah lewat tidak disebut tergambar di peta', () => {
+  const polygon = [[1, 127], [2, 128], [1, 129]]
+  const live = bundle([{ ...SIGMET_DUKONO, polygon }])
+  const catatan = (nowISO: string) =>
+    baca(nowISO, live).snapshot.mapLayers.find((l) => l.id === 'abu')?.note ?? ''
+  assert.match(catatan('2026-12-04T09:00:00.000Z'), /^Area berarsir/)
+  assert.match(catatan('2026-12-04T12:31:00.000Z'), /^Tidak ada poligon/)
+})
+
 test('rekap nasional hanya disebut aktif selama bacaannya masih baru', () => {
   const live = bundle([SIGMET_DUKONO])
   assert.equal(baca('2026-12-04T09:00:00.000Z', live).snapshot.ashNational?.total, 1)

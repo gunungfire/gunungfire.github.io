@@ -341,9 +341,9 @@ export function getSnapshot(req: SnapshotRequest): VolcanoSnapshot {
         id: 'abu',
         label: 'Abu',
         note: [
-          sigmet?.advisories.some((a) => a.polygon)
+          liveAdvisories.some((a) => a.polygon)
             ? 'Area berarsir adalah poligon peringatan abu apa adanya dari otoritas penerbangan (SIGMET).'
-            : 'Belum ada poligon peringatan abu yang bisa digambar untuk gunung ini.',
+            : 'Tidak ada poligon peringatan abu berlaku yang bisa digambar untuk gunung ini.',
           wind
             ? `Garis putus-putus adalah arah angin permukaan terkini, ${wind.ashHeading.toLowerCase()} ${wind.speedKmh} km/jam — panjangnya jarak tempuh satu jam, bukan batas jatuhnya abu.`
             : 'Arah angin belum bisa dibaca.',

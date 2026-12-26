@@ -397,7 +397,7 @@ export function VolcanoMap({
       // Poligon SIGMET adalah area yang benar-benar dinyatakan otoritas
       // penerbangan — ini satu-satunya sebaran abu yang boleh digambar.
       for (const a of advisories ?? []) {
-        if (!a.polygon) continue
+        if (!a.polygon || a.validity === 'lewat') continue
         add(
           L.polygon(a.polygon, {
             color: a.namedHere ? '#cbd5e1' : '#64748b',
@@ -653,7 +653,7 @@ export function VolcanoMap({
     layer,
     radiusKm,
     hasPopulation: layer === 'radius' && population !== null,
-    hasAdvisory: layer === 'abu' && (advisories ?? []).some((a) => a.polygon),
+    hasAdvisory: layer === 'abu' && (advisories ?? []).some((a) => a.polygon && a.validity !== 'lewat'),
     hasWind: layer === 'abu' && ashHeadingDeg !== null,
     quakeCount:
       layer === 'gempa' ? bmkgEpicentres.length + usgsQuakes.length : 0,
