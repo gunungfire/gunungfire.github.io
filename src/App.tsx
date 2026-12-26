@@ -133,8 +133,11 @@ export default function App() {
    * penilaian bahaya di app ini yang benar-benar datang dari sumber resmi.
    */
   const aviation = useMemo(
-    () => resolveAviationStatus(snapshot.ashAdvisories, volcano.name),
-    [snapshot.ashAdvisories, volcano.name],
+    () =>
+      resolveAviationStatus(snapshot.ashAdvisories, volcano.name, {
+        outdated: snapshot.ashReadingOutdated,
+      }),
+    [snapshot.ashAdvisories, snapshot.ashReadingOutdated, volcano.name],
   )
 
   useAlertWatcher({

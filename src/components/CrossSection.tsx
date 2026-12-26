@@ -140,7 +140,9 @@ export const CrossSection = memo(function CrossSection({
     live === null
       ? 'peringatan abu tak terbaca'
       : live.length === 0
-        ? 'ruang udara bersih'
+        ? aviation === 'unknown'
+          ? 'peringatan abu belum diketahui'
+          : 'ruang udara bersih'
         : spans.length === 0
           ? 'peringatan abu tidak memotong garis ini'
           : null

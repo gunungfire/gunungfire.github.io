@@ -63,7 +63,7 @@ export function AviationTab({
         </p>
       )}
 
-      {advisories?.length === 0 && (
+      {advisories?.length === 0 && status.id === 'clear' && (
         <p className="emptynote">
           Tidak ada peringatan abu vulkanik aktif untuk wilayah{' '}
           {snapshot.volcano.name} saat ini. Peringatan ini dikeluarkan otoritas
@@ -154,7 +154,8 @@ export function AviationTab({
       <h2 className="section">Peringatan abu di seluruh Indonesia</h2>
       {national === null ? (
         <p className="emptynote">
-          Rekap nasional belum bisa dihitung karena feed SIGMET tidak terbaca.
+          Rekap nasional belum bisa dihitung karena feed SIGMET tidak terbaca
+          atau bacaannya sudah kedaluwarsa.
         </p>
       ) : national.total === 0 ? (
         <p className="emptynote">

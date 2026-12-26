@@ -1,5 +1,5 @@
-import { formatAge, formatDuration, formatTime, minutesBetween } from '../lib/format'
-import type { DataStateId, FeedStatus } from '../types'
+import { formatAge, formatDuration, formatTime, minutesBetween } from '../lib/format.ts'
+import type { DataStateId, FeedStatus } from '../types.ts'
 
 /**
  * Snapshot resmi diperbarui CI tiap 30 menit, jadi ambangnya diberi kelonggaran

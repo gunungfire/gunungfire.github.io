@@ -52,35 +52,61 @@ const YELLOW: ColorSet = tone('--c-watch', 30, 6)
 const ORANGE: ColorSet = tone('--c-alert', 32, 7)
 const GREY: ColorSet = tone('--c-neutral', 30, 6)
 
+/** Satu keadaan, beberapa sebab: hanya kalimat penjelasnya yang berbeda. */
+const unknownStatus = (
+  text: Pick<AviationStatus, 'verdict' | 'short' | 'headline'>,
+): AviationStatus => ({
+  id: 'unknown',
+  name: 'BELUM DIKETAHUI',
+  ...text,
+  plain:
+    'Jangan menyimpulkan apa pun dari layar ini. Periksa pengumuman Badan Geologi atau hubungi 112.',
+  action: 'Cari kabar dari sumber resmi',
+  urgent: false,
+  strip: '',
+  colors: GREY,
+})
+
 /**
  * Terjemahkan daftar SIGMET menjadi satu keadaan. `null` berarti sumbernya
  * gagal dimuat — itu keadaan tersendiri, bukan "tidak ada peringatan".
+ *
+ * "Tidak ada peringatan" hanya boleh disimpulkan dari bacaan yang masih baru
+ * (`outdated` salah) dan tanpa peringatan yang jendelanya keburu habis: SIGMET
+ * abu lazim diperpanjang, dan perpanjangannya mungkin belum sempat terbaca.
  */
 export function resolveAviationStatus(
   all: AshAdvisory[] | null,
   volcanoName: string,
+  { outdated = false }: { outdated?: boolean } = {},
 ): AviationStatus {
-  // Peringatan yang jendelanya sudah lewat bukan lagi peringatan aktif; ikut
-  // dihitung berarti layar bisa berteriak karena kabar kemarin.
-  const advisories = all === null ? null : all.filter((a) => a.validity !== 'lewat')
-  if (advisories === null) {
-    return {
-      id: 'unknown',
-      name: 'BELUM DIKETAHUI',
+  if (all === null) {
+    return unknownStatus({
       verdict: 'Tak terbaca.',
       short: 'sumber tidak terbaca',
       headline:
         'Peringatan abu penerbangan belum bisa dimuat, jadi app ini tidak tahu apakah sedang ada abu di jalur terbang.',
-      plain:
-        'Jangan menyimpulkan apa pun dari layar ini. Periksa pengumuman Badan Geologi atau hubungi 112.',
-      action: 'Cari kabar dari sumber resmi',
-      urgent: false,
-      strip: '',
-      colors: GREY,
-    }
+    })
   }
 
+  // Peringatan yang jendelanya sudah lewat bukan lagi peringatan aktif; ikut
+  // dihitung berarti layar bisa berteriak karena kabar kemarin. Yang tidak
+  // menyebut jendela hanya bisa dipercaya selama bacaannya masih baru.
+  const lapsed = (a: AshAdvisory) =>
+    a.validity === 'lewat' || (outdated && a.validity === 'tidak diketahui')
+  const advisories = all.filter((a) => !lapsed(a))
   const named = advisories.filter((a) => a.namedHere)
+  const namedLapsed = all.some((a) => a.namedHere && lapsed(a))
+  const nothingCurrent = advisories.length === 0 && (outdated || all.length > 0)
+
+  if (named.length === 0 && (namedLapsed || nothingCurrent)) {
+    return unknownStatus({
+      verdict: 'Belum diketahui.',
+      short: 'bacaan terakhir sudah kedaluwarsa',
+      headline: `Bacaan peringatan abu terakhir untuk ${volcanoName} sudah kedaluwarsa, jadi app ini tidak tahu apakah sekarang ada abu di jalur terbang.`,
+    })
+  }
+
   if (named.length > 0) {
     return {
       id: 'active',

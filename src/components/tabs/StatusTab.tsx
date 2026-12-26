@@ -41,8 +41,8 @@ export function StatusTab({
   const fresh = dataState.id === 'fresh'
 
   // Data yang tidak segar tidak boleh terdengar sepasti data segar: titik di
-  // akhir jawaban berganti tanda tanya.
-  const word = fresh ? aviation.verdict : aviation.verdict.replace(/\.$/, '?')
+  // akhir jawaban berganti tanda tanya. "Belum diketahui" sudah mengatakannya.
+  const word = fresh || aviation.id === 'unknown' ? aviation.verdict : aviation.verdict.replace(/\.$/, '?')
   const wordColor = !fresh
     ? 'var(--c-text-3)'
     : aviation.id === 'clear'

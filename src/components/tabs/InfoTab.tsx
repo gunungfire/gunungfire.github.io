@@ -157,7 +157,9 @@ export function InfoTab({
         <AviationCard
           status={aviation}
           dataState={dataState}
-          advisoryCount={snapshot.ashAdvisories?.length ?? null}
+          advisoryCount={
+            snapshot.ashAdvisories?.filter((a) => a.validity !== 'lewat').length ?? null
+          }
           onOpenAviation={() => scrollToSection('info-abu-teks')}
         />
         <div id="info-abu-teks">

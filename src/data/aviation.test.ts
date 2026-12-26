@@ -90,12 +90,13 @@ test('setiap keadaan punya jawaban yang berbeda', () => {
   assert.notEqual(resolveAviationStatus(null, 'Sinabung').verdict, 'Bersih.')
 })
 
-test('peringatan yang jendelanya sudah lewat tidak menaikkan status', () => {
+test('peringatan yang jendelanya sudah lewat tidak menaikkan status, tapi juga bukan bukti bersih', () => {
   // Kabar kemarin tidak boleh membuat layar berteriak hari ini.
   const lewat = { ...advisory(true), validity: 'lewat' as const }
   const status = resolveAviationStatus([lewat], 'Anak Krakatau')
-  assert.equal(status.id, 'clear')
+  assert.equal(status.id, 'unknown')
   assert.equal(status.urgent, false)
+  assert.notEqual(status.verdict, 'Bersih.')
 })
 
 test('peringatan yang belum mulai tetap dihitung sebagai kabar aktif', () => {
@@ -104,12 +105,40 @@ test('peringatan yang belum mulai tetap dihitung sebagai kabar aktif', () => {
   assert.equal(resolveAviationStatus([akan], 'Anak Krakatau').id, 'active')
 })
 
-test('semua peringatan lewat sama artinya dengan tidak ada peringatan', () => {
+test('semua peringatan lewat berarti belum diketahui, karena penggantinya mungkin belum terbaca', () => {
   const lewat = [
     { ...advisory(false), validity: 'lewat' as const },
     { ...advisory(true), validity: 'lewat' as const },
   ]
-  assert.equal(resolveAviationStatus(lewat, 'Ibu').id, 'clear')
-  // Tapi sumber yang gagal tetap berbeda dari itu.
-  assert.equal(resolveAviationStatus(null, 'Ibu').id, 'unknown')
+  const status = resolveAviationStatus(lewat, 'Ibu')
+  assert.equal(status.id, 'unknown')
+  // Sebabnya berbeda dari sumber yang gagal, jadi kalimatnya juga berbeda.
+  assert.notEqual(status.headline, resolveAviationStatus(null, 'Ibu').headline)
+})
+
+test('peringatan gunung ini yang lewat tidak tertutup oleh peringatan tetangga', () => {
+  // "Tidak satu pun menyebut gunung ini" keliru bila yang menyebutnya baru saja
+  // habis jendelanya dan penggantinya belum terbaca.
+  const lewat = { ...advisory(true), validity: 'lewat' as const }
+  assert.equal(resolveAviationStatus([lewat, advisory(false)], 'Dukono').id, 'unknown')
+  // Sebaliknya, peringatan tetangga yang lewat tidak menghapus yang masih berlaku.
+  const tetanggaLewat = { ...advisory(false), validity: 'lewat' as const }
+  assert.equal(resolveAviationStatus([tetanggaLewat, advisory(false)], 'Dukono').id, 'nearby')
+  assert.equal(resolveAviationStatus([tetanggaLewat, advisory(true)], 'Dukono').id, 'active')
+})
+
+test('bacaan lama yang kosong tidak boleh terbaca sebagai bersih', () => {
+  // Daftar kosong dari tiga pekan lalu tidak berkata apa pun tentang hari ini.
+  const status = resolveAviationStatus([], 'Anak Krakatau', { outdated: true })
+  assert.equal(status.id, 'unknown')
+  assert.equal(status.urgent, false)
+})
+
+test('bacaan lama tetap memakai peringatan yang jendelanya masih berlaku', () => {
+  assert.equal(resolveAviationStatus([advisory(true)], 'Dukono', { outdated: true }).id, 'active')
+  assert.equal(resolveAviationStatus([advisory(false)], 'Dukono', { outdated: true }).id, 'nearby')
+  // Tanpa jendela, bacaan lama tidak bisa dipastikan masih berlaku.
+  const tanpaJendela = { ...advisory(true), validity: 'tidak diketahui' as const }
+  assert.equal(resolveAviationStatus([tanpaJendela], 'Dukono').id, 'active')
+  assert.equal(resolveAviationStatus([tanpaJendela], 'Dukono', { outdated: true }).id, 'unknown')
 })

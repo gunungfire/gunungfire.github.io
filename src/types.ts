@@ -273,6 +273,8 @@ export interface VolcanoSnapshot {
   population: { year: number; rings: { radiusKm: number; people: number }[] } | null
   /** Peringatan abu penerbangan resmi (SIGMET), bila sumbernya hidup. */
   ashAdvisories: AshAdvisory[] | null
+  /** Bacaan SIGMET terlalu lama untuk menyimpulkan "tidak ada peringatan". */
+  ashReadingOutdated: boolean
   /** Episentrum gempa BMKG di sekitar gunung, untuk digambar di peta. */
   bmkgEpicentres: Epicentre[]
   /** Angin per lapisan tekanan di atas kawah, bila sumbernya hidup. */

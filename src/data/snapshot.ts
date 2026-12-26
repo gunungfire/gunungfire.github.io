@@ -1,5 +1,6 @@
-import { aqiFromPm25 } from './aqi'
-import { LEVELS } from './levels'
+import { aqiFromPm25 } from './aqi.ts'
+import { STALE_AFTER_MINUTES } from './dataState.ts'
+import { LEVELS } from './levels.ts'
 import {
   airSeverity,
   newestFetchISO,
@@ -12,14 +13,16 @@ import {
   readSigmetNational,
   readWindAloft,
   readAirports,
+  sourceOf,
   feetToMetres,
   ashHeadingDeg as toAshHeading,
   compassLabel,
   readQuakesFrom,
   readWaves,
   readWind,
-} from './live'
-import { pointInPolygon } from '../lib/geo'
+} from './live.ts'
+import { minutesBetween } from '../lib/format.ts'
+import { pointInPolygon } from '../lib/geo.ts'
 import type {
   AdvisoryValidity,
   AirportNearby,
@@ -33,8 +36,8 @@ import type {
   VolcanoRef,
   VolcanoSnapshot,
   WindLayer,
-} from '../types'
-import { EMERGENCY_CONTACTS, EMPTY_REGION, REGION_SAMPLES } from './regions'
+} from '../types.ts'
+import { EMERGENCY_CONTACTS, EMPTY_REGION, REGION_SAMPLES } from './regions.ts'
 
 const QUICK_ACTIONS = [
   { n: '01', text: 'Pakai masker saat di luar ruangan dan tutup tandon air.' },
@@ -170,7 +173,15 @@ export function getSnapshot(req: SnapshotRequest): VolcanoSnapshot {
   const eruption = readEruption(live)
   const aloft = readWindAloft(live)
   const airportList = readAirports(live)
-  const ashNational = readSigmetNational(live)
+  // Umur bacaan SIGMET dihitung dari sumbernya sendiri: sumber lain bisa saja
+  // baru, sedangkan yang satu ini sudah lama.
+  const sigmetFetchedISO = sourceOf(live, 'sigmet')?.fetchedAtISO ?? null
+  const ashReadingOutdated =
+    sigmetFetchedISO !== null &&
+    minutesBetween(sigmetFetchedISO, nowISO) >= STALE_AFTER_MINUTES
+  // Rekap nasional tidak membawa jendela berlaku, jadi bacaan lama tidak bisa
+  // dipakai untuk menyebut peringatan "sedang aktif" ataupun "tidak ada".
+  const ashNational = ashReadingOutdated ? null : readSigmetNational(live)
 
   // Selama ada sumber yang hidup, umur data dihitung dari pengambilan terakhir
   // yang berhasil — bukan dari jam simulasi.
@@ -402,6 +413,7 @@ export function getSnapshot(req: SnapshotRequest): VolcanoSnapshot {
     airports,
     ashNational,
     ashAdvisories: advisories,
+    ashReadingOutdated,
     air: air
       ? {
           so2: air.so2,
