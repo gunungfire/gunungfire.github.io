@@ -39,6 +39,13 @@ export function useVolcanoSelection() {
     document.title = pageTitle(findVolcano(volcanoId).name)
   }, [volcanoId])
 
+  // Entri riwayat di bawah dialog masih memegang alamat gunung sebelumnya.
+  useEffect(() => {
+    const onPop = () => writeUrl(volcanoId)
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [volcanoId])
+
   const selectVolcano = useCallback((id: string) => {
     const next = findVolcano(id).id
     setId(next)

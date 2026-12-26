@@ -1931,6 +1931,8 @@ button {
   animation: riseIn 0.28s ease both;
   max-height: 92vh;
   overflow-y: auto;
+  /* Menerima fokus hanya saat dialog dibuka, bukan tujuan Tab. */
+  outline: none;
 }
 
 .sheet__head {
