@@ -43,7 +43,7 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # typecheck + build ke dist/
 npm run preview    # jalankan hasil build — service worker hanya aktif di sini
-npm test           # 85 tes
+npm test           # 168 tes
 npm run fetch:data # ambil sumber resmi sekali secara lokal
 ```
 
@@ -83,8 +83,9 @@ lembar geser dengan tiga posisi: rendah untuk melihat peta, setengah untuk
 membaca sambil melihat, penuh untuk membaca saja. Di laptop lembar itu jadi
 panel kiri dan peta memakai sisa ruangnya.
 
-Lima bagian di dalam lembar: **Status**, **Wilayah**, **Udara**, **Laporan**,
-**Panduan**.
+Dua tab di dalam lembar: **Status** menjawab ada abu atau tidak, **Info** memuat
+sisanya dalam delapan bagian terlipat (peringatan abu, posisi, udara, gempa,
+wilayah, level resmi, laporan, panduan).
 
 Peta hanya menggambar geometri sungguhan:
 
@@ -100,7 +101,13 @@ Peta hanya menggambar geometri sungguhan:
 Lingkaran radius diberi label **pembanding**, bukan zona terlarang — zona resmi
 hanya ditetapkan Badan Geologi. Setiap bentuk bisa diketuk untuk melihat
 sumbernya. Petak yang pernah dilihat disimpan service worker dua minggu supaya
-peta tetap terbaca saat sinyal hilang.
+peta tetap terbaca saat sinyal hilang. Data gunung yang pernah dibuka juga
+disimpan, tapi hanya dipakai saat jaringan tak menjawab, dan umurnya dihitung
+dari waktu pengambilan di dalam berkas.
+
+Gunung yang datanya belum ada tampil sebagai MEMUAT, GAGAL, atau OFFLINE dengan
+keterangan "belum ada data", tidak pernah LIVE. Angka contoh hanya ada di mode
+demo.
 
 ### Tema terang dan gelap
 
@@ -256,7 +263,7 @@ src/
     regions.ts           isi khas wilayah per gunung, tidak boleh bocor antar gunung
     levels.ts            teks per level status (I–IV), radius, sejak kapan
     snapshot.ts          getSnapshot(): seluruh isi layar dalam satu objek
-    dataState.ts         segar / basi / gagal / offline + salinan teks bannernya
+    dataState.ts         memuat / segar / basi / gagal / offline + teks bannernya
     live.ts              parser berkas snapshot dari CI
     aviation.ts          keadaan peringatan abu; warna aksen seluruh layar
     aqi.ts               AQI dari PM2.5, tabel breakpoint US EPA
