@@ -1,0 +1,48 @@
+import type { LiveBundle } from '../types.ts'
+
+/**
+ * 'absent' = deploy ini memang tidak membawa snapshot (404), bukan kegagalan
+ * jaringan.
+ */
+export type LiveFetchState = 'loading' | 'ok' | 'absent' | 'failed'
+
+/**
+ * Data hidup beserta gunung pemiliknya. Keduanya disimpan bersama karena
+ * pengambilan yang lambat bisa selesai sesudah orang berpindah gunung; tanpa
+ * pemilik, data gunung lama tampil atas nama gunung yang baru.
+ */
+export interface LiveFeedState {
+  volcanoId: string
+  live: LiveBundle | null
+  fetch: LiveFetchState
+  /** Nomor permintaan yang jawabannya terakhir dipakai. */
+  seq: number
+}
+
+export type LiveFeedResult =
+  | { kind: 'ok'; live: LiveBundle }
+  | { kind: 'absent' }
+  | { kind: 'failed' }
+
+export const emptyFeed = (volcanoId: string): LiveFeedState => ({
+  volcanoId,
+  live: null,
+  fetch: 'loading',
+  seq: 0,
+})
+
+/**
+ * Terima satu jawaban. Yang diabaikan: jawaban untuk gunung lain, dan jawaban
+ * yang permintaannya lebih tua daripada yang sudah dipakai. Salinan lama tetap
+ * dipertahankan saat pengambilan gagal; layar menandainya lewat status.
+ */
+export function receiveFeed(
+  state: LiveFeedState,
+  response: { volcanoId: string; seq: number; result: LiveFeedResult },
+): LiveFeedState {
+  const { volcanoId, seq, result } = response
+  if (volcanoId !== state.volcanoId || seq < state.seq) return state
+  if (result.kind === 'ok') return { volcanoId, seq, live: result.live, fetch: 'ok' }
+  if (result.kind === 'failed' && state.fetch === 'absent') return { ...state, seq }
+  return { ...state, seq, fetch: result.kind }
+}

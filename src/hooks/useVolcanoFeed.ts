@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { describeDataState, type DataStateView } from '../data/dataState'
 import { LEVELS } from '../data/levels'
 import { parseLiveBundle } from '../data/live'
+import { emptyFeed, receiveFeed, type LiveFeedResult } from '../data/liveFeed'
 import { getSnapshot, SEISMIC_SEED } from '../data/snapshot'
 import { minutesBetween } from '../lib/format'
 import type {
   DataStateId,
   FeedStatus,
   LevelId,
-  LiveBundle,
   VolcanoLevel,
   VolcanoSnapshot,
 } from '../types'
@@ -23,12 +23,6 @@ const SEISMIC_TICK_MS = 5_200
 /** Satu berkas per gunung: yang diunduh hanya gunung yang sedang dipantau. */
 const liveUrl = (volcanoId: string) =>
   `${import.meta.env.BASE_URL}data/live-${volcanoId}.json`
-
-/**
- * 'absent' = deploy ini memang tidak membawa snapshot (404), jadi app jalan
- * dengan data contoh dan itu bukan kegagalan jaringan.
- */
-type LiveFetchState = 'loading' | 'ok' | 'absent' | 'failed'
 
 /** Ages picked so each demo state reads like a plausible real one. */
 const DEMO_CONDITION: Record<
@@ -56,8 +50,13 @@ export function useVolcanoFeed(
   const [lastSyncISO, setLastSyncISO] = useState(nowISO)
   const [online, setOnline] = useState(() => navigator.onLine)
   const [seismicHourly, setSeismicHourly] = useState(SEISMIC_SEED)
-  const [live, setLive] = useState<LiveBundle | null>(null)
-  const [liveFetch, setLiveFetch] = useState<LiveFetchState>('loading')
+  const [feed, setFeed] = useState(() => emptyFeed(volcano.id))
+  const requestSeq = useRef(0)
+  // Pada gambar pertama sesudah ganti gunung, isinya masih milik gunung lama.
+  // Dibaca sebagai belum ada, supaya tidak tampil maupun dikabarkan sekejap
+  // atas nama gunung yang baru.
+  const { live, fetch: liveFetch } =
+    feed.volcanoId === volcano.id ? feed : emptyFeed(volcano.id)
 
   useEffect(() => {
     const goOnline = () => setOnline(true)
@@ -77,21 +76,24 @@ export function useVolcanoFeed(
    */
   const loadLive = useCallback(
     async (signal?: AbortSignal) => {
-    try {
-      const res = await fetch(liveUrl(volcano.id), { cache: 'no-store', signal })
-      if (res.status === 404) {
-        setLiveFetch('absent')
-        return
+      const volcanoId = volcano.id
+      const seq = ++requestSeq.current
+      const receive = (result: LiveFeedResult) =>
+        setFeed((prev) => receiveFeed(prev, { volcanoId, seq, result }))
+      try {
+        const res = await fetch(liveUrl(volcanoId), { cache: 'no-store', signal })
+        if (res.status === 404) {
+          receive({ kind: 'absent' })
+          return
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        const parsed = parseLiveBundle(await res.json())
+        if (!parsed) throw new Error('bentuk live.json tidak dikenali')
+        receive({ kind: 'ok', live: parsed })
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        receive({ kind: 'failed' })
       }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const parsed = parseLiveBundle(await res.json())
-      if (!parsed) throw new Error('bentuk live.json tidak dikenali')
-      setLive(parsed)
-      setLiveFetch('ok')
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return
-      setLiveFetch((prev) => (prev === 'absent' ? prev : 'failed'))
-    }
     },
     [volcano.id],
   )
@@ -99,8 +101,7 @@ export function useVolcanoFeed(
   useEffect(() => {
     // Ganti gunung berarti data lama tidak berlaku lagi; jangan dibiarkan
     // terlihat sekejap sebagai milik gunung yang baru dipilih.
-    setLive(null)
-    setLiveFetch('loading')
+    setFeed(emptyFeed(volcano.id))
     const controller = new AbortController()
     loadLive(controller.signal)
     const id = setInterval(() => loadLive(), LIVE_POLL_MS)
@@ -108,7 +109,7 @@ export function useVolcanoFeed(
       controller.abort()
       clearInterval(id)
     }
-  }, [loadLive])
+  }, [loadLive, volcano.id])
 
   const sync = useCallback(() => {
     const iso = new Date().toISOString()

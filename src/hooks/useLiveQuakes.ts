@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { distanceKm } from '../lib/geo.ts'
 import type { VolcanoRef } from '../types'
 
@@ -104,7 +104,10 @@ export function selectNearbyQuakes(
 }
 
 export function useLiveQuakes(volcano: VolcanoRef): LiveQuakesState {
-  const [quakes, setQuakes] = useState<LiveQuake[]>([])
+  // Yang disimpan feed globalnya, bukan hasil saringannya: feed itu sama untuk
+  // semua gunung, jadi jawaban yang telat tidak pernah salah gunung.
+  const [raw, setRaw] = useState<unknown>(null)
+  const quakes = useMemo(() => selectNearbyQuakes(raw, volcano), [raw, volcano])
   const [status, setStatus] = useState<LiveQuakeStatus>('loading')
   const [fetchedAtISO, setFetchedAtISO] = useState<string | null>(null)
 
@@ -113,7 +116,7 @@ export function useLiveQuakes(volcano: VolcanoRef): LiveQuakesState {
       try {
         const res = await fetch(FEED_URL, { signal })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        setQuakes(selectNearbyQuakes(await res.json(), volcano))
+        setRaw(await res.json())
         setFetchedAtISO(new Date().toISOString())
         setStatus('ok')
       } catch (err) {
@@ -122,11 +125,10 @@ export function useLiveQuakes(volcano: VolcanoRef): LiveQuakesState {
         setStatus('failed')
       }
     },
-    [volcano],
+    [],
   )
 
   useEffect(() => {
-    setStatus('loading')
     const controller = new AbortController()
     load(controller.signal)
     const id = setInterval(() => load(), POLL_MS)
