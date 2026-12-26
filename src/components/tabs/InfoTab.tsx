@@ -144,7 +144,6 @@ export function InfoTab({
     radiusKm: level.radiusKm,
     aqi: snapshot.air?.aqi ?? null,
     windDirection: snapshot.ashfall.windDirection,
-    windSample: snapshot.ashfall.windProvenance === 'sample',
     seismicHourly: snapshot.seismicHourly,
     seismicSample: snapshot.provenance.seismic === 'sample',
     population: snapshot.population,

@@ -56,15 +56,17 @@ export interface VolcanoRef {
 /** Outcome of the last attempt to reach the upstream sources. */
 export type FeedStatus = 'ok' | 'failed' | 'offline'
 
-export type DataStateId = 'fresh' | 'stale' | 'failed' | 'offline'
+export type DataStateId = 'loading' | 'fresh' | 'stale' | 'failed' | 'offline'
+
+/** Kondisi yang bisa dipaksakan lewat mode demo. */
+export type DemoDataStateId = Exclude<DataStateId, 'loading'>
 
 export interface AshfallReport {
-  /** Ke mana abu terbawa, bukan arah asal angin. */
-  windDirection: string
+  /** Ke mana abu terbawa, bukan arah asal angin. Null bila angin tak terbaca. */
+  windDirection: string | null
   /** Arah yang sama dalam derajat, untuk menghitung siapa yang searah abu. */
   ashHeadingDeg: number | null
-  windSpeedKmh: number
-  windProvenance: Provenance
+  windSpeedKmh: number | null
   /** Tinggi kolom hanya dimiliki pos pengamatan PVMBG; null selama belum ada. */
   columnHeightM: number | null
   columnDeltaM: number | null

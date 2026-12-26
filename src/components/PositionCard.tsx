@@ -175,6 +175,7 @@ export function PositionCard({
           ? 'Jarak dihitung dari koordinat kawah dan posisi GPS Anda.'
           : 'Segera menjauh dari kawah dan ikuti arahan petugas.'}
         {downwind === true &&
+          ashfall.windDirection !== null &&
           ` Anda berada di arah sebaran abu (${ashfall.windDirection.toLowerCase()}) — siapkan masker.`}
         {downwind === false && ' Anda tidak berada di jalur sebaran abu saat ini.'}
       </p>

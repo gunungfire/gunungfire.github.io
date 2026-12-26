@@ -6,9 +6,9 @@ import { Why } from './Why'
 interface Props {
   layers: WindLayer[]
   dataState: DataStateView
-  /** Arah dan kecepatan angin permukaan, sebagai pembanding paling bawah. */
-  surfaceHeading: string
-  surfaceSpeedKmh: number
+  /** Angin permukaan, sebagai pembanding paling bawah. Null bila tak terbaca. */
+  surfaceHeading: string | null
+  surfaceSpeedKmh: number | null
 }
 
 /** Panjang panah mengikuti kecepatan, dibatasi supaya tetap sebaris. */
@@ -67,9 +67,11 @@ export function WindAloftCard({
             <span className="waloft__m mono">10 m</span>
           </div>
           <div className="waloft__dir">
-            <span className="waloft__to">{surfaceHeading}</span>
+            <span className="waloft__to">{surfaceHeading ?? 'belum terbaca'}</span>
           </div>
-          <div className="waloft__spd mono">{surfaceSpeedKmh} km/j</div>
+          <div className="waloft__spd mono">
+            {surfaceSpeedKmh === null ? '—' : `${surfaceSpeedKmh} km/j`}
+          </div>
         </li>
       </ul>
 

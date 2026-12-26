@@ -241,7 +241,7 @@ export default function App() {
           accent={aviation.colors.color}
           geo={geo}
           ashHeadingDeg={snapshot.ashfall.ashHeadingDeg}
-          windSpeedKmh={snapshot.ashfall.windSpeedKmh}
+          windSpeedKmh={snapshot.ashfall.windSpeedKmh ?? 0}
           advisories={snapshot.ashAdvisories}
           population={snapshot.population}
           bmkgEpicentres={snapshot.bmkgEpicentres}

@@ -4,8 +4,8 @@
  * Tab Info menyimpan semua isi yang dulu tersebar di lima tab, terlipat.
  * Ringkasan inilah yang dibaca orang sebelum memutuskan membuka sebuah bagian,
  * jadi ia tunduk pada aturan yang sama dengan angka di mana pun di app ini:
- * yang belum terbaca dikatakan belum terbaca, bukan nol, dan data contoh
- * dikatakan contoh.
+ * yang belum terbaca dikatakan belum terbaca, bukan nol, dan data contoh di
+ * mode demo dikatakan contoh.
  */
 import { aqiBand, formatAqi } from './aqi.ts'
 import type { ZoneVerdict } from '../lib/geo.ts'
@@ -49,8 +49,9 @@ export interface InfoSummaryInput {
   position: { km: number; verdict: ZoneVerdict } | null
   radiusKm: number
   aqi: number | null
-  windDirection: string
-  windSample: boolean
+  /** Null bila angin tak terbaca. */
+  windDirection: string | null
+  /** Kosong bila katalog gempa tak terbaca. */
   seismicHourly: number[]
   seismicSample: boolean
   population: { rings: { radiusKm: number; people: number }[] } | null
@@ -80,10 +81,14 @@ export function infoSummaries(i: InfoSummaryInput): Record<InfoSectionId, string
     level: 'Belum tersambung ke Badan Geologi',
     udara:
       (band && i.aqi !== null ? `AQI ${formatAqi(i.aqi)}, ${band.label.toLowerCase()}` : 'Kualitas udara belum terbaca') +
-      ` · abu ke ${i.windDirection.toLowerCase()}${i.windSample ? ' (contoh)' : ''}`,
-    gempa: i.seismicSample
-      ? 'Belum tersambung ke katalog gempa · contoh'
-      : `${fmt(quakes)} kejadian dalam 24 jam`,
+      (i.windDirection === null
+        ? ' · arah angin belum terbaca'
+        : ` · abu ke ${i.windDirection.toLowerCase()}`),
+    gempa: !i.seismicHourly.length
+      ? 'Katalog gempa belum terbaca'
+      : i.seismicSample
+        ? 'Belum tersambung ke katalog gempa · contoh'
+        : `${fmt(quakes)} kejadian dalam 24 jam`,
     wilayah: ring
       ? `${fmt(ring.people)} jiwa dalam ${ring.radiusKm} km dari kawah`
       : 'Perkiraan penduduk belum terbaca',

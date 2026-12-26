@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { describeDataState, type DataStateView } from '../data/dataState'
 import { LEVELS } from '../data/levels'
-import { parseLiveBundle } from '../data/live'
-import { emptyFeed, receiveFeed, type LiveFeedResult } from '../data/liveFeed'
+import { newestFetchISO, parseLiveBundle } from '../data/live'
+import { emptyFeed, feedStatus, receiveFeed, type LiveFeedResult } from '../data/liveFeed'
 import { getSnapshot, SEISMIC_SEED } from '../data/snapshot'
 import { minutesBetween } from '../lib/format'
 import type {
-  DataStateId,
+  DemoDataStateId,
   FeedStatus,
   LevelId,
   VolcanoLevel,
@@ -19,14 +19,13 @@ const DEFAULT_LEVEL: LevelId = 'siaga'
 const POLL_MS = 30_000
 /** Snapshot di server hanya berubah setiap kali CI berjalan, jadi tak perlu rapat. */
 const LIVE_POLL_MS = 5 * 60_000
-const SEISMIC_TICK_MS = 5_200
 /** Satu berkas per gunung: yang diunduh hanya gunung yang sedang dipantau. */
 const liveUrl = (volcanoId: string) =>
   `${import.meta.env.BASE_URL}data/live-${volcanoId}.json`
 
 /** Ages picked so each demo state reads like a plausible real one. */
 const DEMO_CONDITION: Record<
-  DataStateId,
+  DemoDataStateId,
   { status: FeedStatus; ageMinutes: number }
 > = {
   fresh: { status: 'ok', ageMinutes: 1 },
@@ -49,14 +48,13 @@ export function useVolcanoFeed(
   const [nowISO, setNowISO] = useState(() => new Date().toISOString())
   const [lastSyncISO, setLastSyncISO] = useState(nowISO)
   const [online, setOnline] = useState(() => navigator.onLine)
-  const [seismicHourly, setSeismicHourly] = useState(SEISMIC_SEED)
   const [feed, setFeed] = useState(() => emptyFeed(volcano.id))
   const requestSeq = useRef(0)
   // Pada gambar pertama sesudah ganti gunung, isinya masih milik gunung lama.
   // Dibaca sebagai belum ada, supaya tidak tampil maupun dikabarkan sekejap
   // atas nama gunung yang baru.
-  const { live, fetch: liveFetch } =
-    feed.volcanoId === volcano.id ? feed : emptyFeed(volcano.id)
+  const current = feed.volcanoId === volcano.id ? feed : emptyFeed(volcano.id)
+  const live = current.live
 
   useEffect(() => {
     const goOnline = () => setOnline(true)
@@ -135,32 +133,10 @@ export function useVolcanoFeed(
     }
   }, [sync])
 
-  const liveStatus: FeedStatus = !online
-    ? 'offline'
-    : liveFetch === 'failed'
-      ? 'failed'
-      : 'ok'
-
-  // Seismograf contoh hanya bergerak selama belum ada data sungguhan dan
-  // bacaan memang sedang mengalir.
-  const hasLiveSeismic = liveFetch === 'ok' && live !== null
-  useEffect(() => {
-    if (hasLiveSeismic) return
-    if (demo.dataState ? demo.dataState !== 'fresh' : liveStatus !== 'ok') return
-    const id = setInterval(() => {
-      setSeismicHourly((bars) =>
-        bars
-          .slice(1)
-          .concat([Math.max(8, Math.round(18 + Math.random() * 14))]),
-      )
-    }, SEISMIC_TICK_MS)
-    return () => clearInterval(id)
-  }, [demo.dataState, liveStatus, hasLiveSeismic])
-
   const condition = demo.dataState
     ? DEMO_CONDITION[demo.dataState]
     : {
-        status: liveStatus,
+        status: feedStatus(current, online),
         ageMinutes: Math.max(0, minutesBetween(lastSyncISO, nowISO)),
       }
 
@@ -168,6 +144,8 @@ export function useVolcanoFeed(
   // Mode demo memaksakan kondisi buatan, jadi data sungguhan dilepas dulu agar
   // keduanya tidak tercampur di layar.
   const liveForSnapshot = demo.dataState ? null : live
+  const seismicHourly = demo.dataState ? SEISMIC_SEED : undefined
+  const hasData = demo.dataState !== null || newestFetchISO(live) !== null
 
   const snapshot = useMemo(
     () =>
@@ -194,11 +172,12 @@ export function useVolcanoFeed(
   const dataState = useMemo(
     () =>
       describeDataState({
+        hasData,
         status: snapshot.status,
         updatedAtISO: snapshot.updatedAtISO,
         nowISO,
       }),
-    [snapshot.status, snapshot.updatedAtISO, nowISO],
+    [hasData, snapshot.status, snapshot.updatedAtISO, nowISO],
   )
 
   return { snapshot, level: LEVELS[levelId], dataState, refresh: sync }

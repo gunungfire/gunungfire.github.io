@@ -71,6 +71,7 @@ const ASHFALL_STEPS = [
   },
 ]
 
+/** Hanya untuk mode demo. Di luar itu katalog yang tak terbaca tampil kosong. */
 export const SEISMIC_SEED = [
   2, 3, 2, 4, 6, 5, 7, 9, 8, 12, 14, 11, 16, 19, 17, 22, 26, 31, 28, 24, 21, 19,
   23, 27,
@@ -87,8 +88,9 @@ export interface SnapshotRequest {
   status: FeedStatus
   /** How old the newest reading is, in minutes. */
   ageMinutes: number
+  /** Batang gempa contoh untuk mode demo; tanpa ini, tak terbaca berarti kosong. */
   seismicHourly?: number[]
-  /** Hasil pengambilan sumber resmi; null berarti app jalan dengan data contoh. */
+  /** Hasil pengambilan sumber resmi; null berarti belum ada bacaan. */
   live?: LiveBundle | null
 }
 
@@ -309,16 +311,15 @@ export function getSnapshot(req: SnapshotRequest): VolcanoSnapshot {
     fetchedAtISO: nowISO,
 
     ashfall: {
-      windDirection: wind?.ashHeading ?? 'Barat laut',
+      windDirection: wind?.ashHeading ?? null,
       ashHeadingDeg: wind?.ashHeadingDeg ?? null,
-      windSpeedKmh: wind?.speedKmh ?? 11,
-      windProvenance: wind ? 'live' : 'sample',
+      windSpeedKmh: wind?.speedKmh ?? null,
       columnHeightM: null,
       columnDeltaM: null,
       advice: wind
         ? `Angin membawa abu ke arah ${wind.ashHeading.toLowerCase()}. Bila hujan abu terjadi, pakai masker di luar ruangan dan tutup tandon air.`
         : 'Arah sebaran abu belum bisa dihitung karena data angin tidak tersedia.',
-      source: wind ? 'Open-Meteo (angin permukaan)' : 'belum tersambung',
+      source: 'Open-Meteo (angin permukaan)',
     },
 
     quickActions: QUICK_ACTIONS,
@@ -376,7 +377,7 @@ export function getSnapshot(req: SnapshotRequest): VolcanoSnapshot {
 
     villages: region.villages,
 
-    seismicHourly: quakes?.hourly ?? req.seismicHourly ?? SEISMIC_SEED,
+    seismicHourly: quakes?.hourly ?? req.seismicHourly ?? [],
 
     quakeTypes: [],
 
@@ -402,7 +403,9 @@ export function getSnapshot(req: SnapshotRequest): VolcanoSnapshot {
     observedWaveHeightM: waves?.waveHeightM ?? null,
     seismicSource: quakes
       ? `Katalog ${quakeCatalog}`
-      : 'Seismograf pos pengamatan (data contoh)',
+      : req.seismicHourly
+        ? 'Seismograf pos pengamatan (data contoh)'
+        : 'Katalog gempa EMSC/USGS',
     seismicLabel: quakes
       ? 'Gempa tektonik tiap jam, 24 jam terakhir'
       : 'Kegempaan tiap jam, 24 jam terakhir',
@@ -429,6 +432,8 @@ export function getSnapshot(req: SnapshotRequest): VolcanoSnapshot {
       : null,
     seismicNote: quakes
       ? describeQuakes(quakes.total, quakes.total7d, quakes.radiusKm, quakeCatalog)
-      : 'Angka contoh. Kegempaan vulkanik hanya tersedia dari seismograf pos pengamatan PVMBG.',
+      : req.seismicHourly
+        ? 'Angka contoh. Kegempaan vulkanik hanya tersedia dari seismograf pos pengamatan PVMBG.'
+        : 'Katalog gempa belum bisa dimuat, jadi jumlah kejadiannya tidak diketahui.',
   }
 }

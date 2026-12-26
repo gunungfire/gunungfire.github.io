@@ -74,6 +74,14 @@ test('rekap nasional hanya disebut aktif selama bacaannya masih baru', () => {
   assert.equal(baca('2026-12-27T09:00:00.000Z', live).snapshot.ashNational, null)
 })
 
+test('tanpa bacaan, gempa dan angin kosong, bukan angka contoh', () => {
+  const { snapshot } = baca('2026-12-04T09:00:00.000Z', null)
+  assert.deepEqual(snapshot.seismicHourly, [])
+  assert.equal(snapshot.ashfall.windDirection, null)
+  assert.equal(snapshot.ashfall.windSpeedKmh, null)
+  assert.doesNotMatch(snapshot.seismicNote + snapshot.seismicSource, /contoh/)
+})
+
 test('SIGMET yang habis jendelanya tidak dikabarkan sebagai peringatan turun', () => {
   // Tanpa data baru, yang berubah hanya jam. Itu bukan kabar bahwa abu berakhir.
   const live = bundle([SIGMET_DUKONO])

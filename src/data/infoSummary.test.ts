@@ -11,7 +11,6 @@ const SINABUNG: InfoSummaryInput = {
   radiusKm: 5,
   aqi: 67,
   windDirection: 'Barat daya',
-  windSample: false,
   seismicHourly: [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
   seismicSample: false,
   population: { rings: [{ radiusKm: 30, people: 479170 }, { radiusKm: 5, people: 14444 }, { radiusKm: 10, people: 68371 }] },
@@ -45,11 +44,16 @@ test('yang belum terbaca dikatakan belum terbaca, bukan nol', () => {
   for (const v of Object.values(s)) assert.doesNotMatch(v, /\b0 (jiwa|kejadian)/)
 })
 
-test('data contoh dikatakan contoh', () => {
-  const s = infoSummaries({ ...SINABUNG, seismicSample: true, windSample: true, windDirection: 'Barat laut' })
+test('gempa dan angin yang tak terbaca tidak diganti angka contoh', () => {
+  const s = infoSummaries({ ...SINABUNG, seismicSample: true, seismicHourly: [], windDirection: null })
+  assert.equal(s.gempa, 'Katalog gempa belum terbaca')
+  assert.equal(s.udara, 'AQI 67, sedang · arah angin belum terbaca')
+})
+
+test('data contoh mode demo dikatakan contoh', () => {
+  const s = infoSummaries({ ...SINABUNG, seismicSample: true })
   assert.match(s.gempa, /contoh/)
   assert.doesNotMatch(s.gempa, /\d+ kejadian/)
-  assert.match(s.udara, /barat laut \(contoh\)/)
 })
 
 test('posisi menyebut jarak dan vonis zona', () => {

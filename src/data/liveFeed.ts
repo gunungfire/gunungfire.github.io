@@ -1,4 +1,5 @@
-import type { LiveBundle } from '../types.ts'
+import { newestFetchISO } from './live.ts'
+import type { FeedStatus, LiveBundle } from '../types.ts'
 
 /**
  * 'absent' = deploy ini memang tidak membawa snapshot (404), bukan kegagalan
@@ -30,6 +31,17 @@ export const emptyFeed = (volcanoId: string): LiveFeedState => ({
   fetch: 'loading',
   seq: 0,
 })
+
+/**
+ * Hasil pengambilan terakhir, dibaca untuk layar. Berkas yang tidak ada (404)
+ * dan berkas yang semua sumbernya gagal sama artinya bagi pembaca: tidak ada
+ * data baru. Keduanya tidak boleh lolos sebagai pengambilan yang berhasil.
+ */
+export function feedStatus(state: LiveFeedState, online: boolean): FeedStatus {
+  if (!online) return 'offline'
+  if (state.fetch === 'loading') return 'ok'
+  return state.fetch === 'ok' && newestFetchISO(state.live) !== null ? 'ok' : 'failed'
+}
 
 /**
  * Terima satu jawaban. Yang diabaikan: jawaban untuk gunung lain, dan jawaban

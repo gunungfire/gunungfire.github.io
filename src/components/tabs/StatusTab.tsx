@@ -103,7 +103,7 @@ export function StatusTab({
         onOpenLevel={() => onOpenInfo('level')}
       />
 
-      {dataState.isFailed && (
+      {dataState.isFailed && dataState.hasData && (
         <div className="failnote stview__pad">
           <div className="failnote__t">Data terbaru gagal dimuat</div>
           <div className="failnote__n">
