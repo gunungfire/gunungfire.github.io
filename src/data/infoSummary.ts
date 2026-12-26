@@ -7,6 +7,7 @@
  * yang belum terbaca dikatakan belum terbaca, bukan nol, dan data contoh di
  * mode demo dikatakan contoh.
  */
+import { formatNumber } from '../lib/format.ts'
 import { aqiBand, formatAqi } from './aqi.ts'
 
 export type InfoSectionId =
@@ -57,7 +58,6 @@ export interface InfoSummaryInput {
   feedCount: number
 }
 
-const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(n)
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)
 
 export function infoSummaries(i: InfoSummaryInput): Record<InfoSectionId, string> {
@@ -68,12 +68,12 @@ export function infoSummaries(i: InfoSummaryInput): Record<InfoSectionId, string
   return {
     abu:
       cap(i.aviationShort) +
-      (i.national ? ` · ${fmt(i.national.total)} aktif se-Indonesia` : ''),
+      (i.national ? ` · ${formatNumber(i.national.total)} aktif se-Indonesia` : ''),
     // Hanya jarak: radius resmi belum tersambung, jadi tidak ada vonis zona.
     posisi:
       i.userKm === null
         ? 'Lokasi belum aktif'
-        : `${fmt(i.userKm < 10 ? Math.round(i.userKm * 10) / 10 : Math.round(i.userKm))} km dari kawah`,
+        : `${formatNumber(i.userKm < 10 ? Math.round(i.userKm * 10) / 10 : Math.round(i.userKm))} km dari kawah`,
     level: 'Belum tersambung ke Badan Geologi',
     udara:
       (band && i.aqi !== null ? `AQI ${formatAqi(i.aqi)}, ${band.label.toLowerCase()}` : 'Kualitas udara belum terbaca') +
@@ -84,11 +84,11 @@ export function infoSummaries(i: InfoSummaryInput): Record<InfoSectionId, string
       ? 'Katalog gempa belum terbaca'
       : i.seismicSample
         ? 'Belum tersambung ke katalog gempa · contoh'
-        : `${fmt(quakes)} kejadian dalam 24 jam`,
+        : `${formatNumber(quakes)} kejadian dalam 24 jam`,
     wilayah: ring
-      ? `${fmt(ring.people)} jiwa dalam ${ring.radiusKm} km dari kawah`
+      ? `${formatNumber(ring.people)} jiwa dalam ${ring.radiusKm} km dari kawah`
       : 'Perkiraan penduduk belum terbaca',
-    laporan: i.feedCount ? `${fmt(i.feedCount)} kabar terbaru` : 'Belum ada kabar',
+    laporan: i.feedCount ? `${formatNumber(i.feedCount)} kabar terbaru` : 'Belum ada kabar',
     panduan: `${i.aviationAction} · darurat 112`,
   }
 }

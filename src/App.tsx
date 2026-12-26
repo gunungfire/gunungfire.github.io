@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppFooter } from './components/AppFooter'
 import { BottomSheet, type SheetMetrics } from './components/BottomSheet'
 import { DataStateBanner } from './components/DataStateBanner'
@@ -80,12 +80,12 @@ export default function App() {
   const [reportOpen, setReportOpen] = useState(false)
   const [snap, setSnap] = useState(0)
   const [focus, setFocus] = useState<'gunung' | 'saya'>('gunung')
-  const [sheet, setSheet] = useState<SheetMetrics>({
+  const [sheet, setSheet] = useState<SheetMetrics>(() => ({
     height: 0,
     wide: false,
     panelWidth: 0,
     viewportHeight: window.innerHeight,
-  })
+  }))
   const notifications = useNotifications()
   const theme = useTheme()
   const appUpdate = useAppUpdate()
@@ -213,12 +213,16 @@ export default function App() {
     if (section) setInfoFocus((prev) => ({ id: section, seq: (prev?.seq ?? 0) + 1 }))
   }, [])
 
+  // Ganti gunung menggambar ulang hampir seluruh halaman. Sebagai transisi,
+  // pekerjaannya dipecah dan peta baru dipindah sesudah halaman tergambar,
+  // jadi layar tidak membeku selama itu.
   const pickVolcano = useCallback(
-    (id: string) => {
-      selectVolcano(id)
-      setTab('status')
-      setFocus('gunung')
-    },
+    (id: string) =>
+      startTransition(() => {
+        selectVolcano(id)
+        setTab('status')
+        setFocus('gunung')
+      }),
     [selectVolcano],
   )
 
