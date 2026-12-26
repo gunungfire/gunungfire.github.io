@@ -1,6 +1,6 @@
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AppFooter } from './components/AppFooter'
-import { BottomSheet, type SheetMetrics } from './components/BottomSheet'
+import { BottomSheet } from './components/BottomSheet'
 import { DataStateBanner } from './components/DataStateBanner'
 import { DemoPanel } from './components/DemoPanel'
 import { FloatingHeader } from './components/FloatingHeader'
@@ -23,7 +23,7 @@ import { useDemo } from './hooks/useDemo'
 import { useGeolocation } from './hooks/useGeolocation'
 import { useLiveQuakes } from './hooks/useLiveQuakes'
 import { useVolcanoSelection } from './hooks/useVolcanoSelection'
-import { mapRoom, usesSidePanel } from './lib/layout'
+import { mapRoom, sheetMetrics, usesSidePanel, type SheetMetrics } from './lib/layout'
 import { useNotifications } from './hooks/useNotifications'
 import { useStatsMode } from './hooks/useStatsMode'
 import { useVisitCount } from './hooks/useVisitCount'
@@ -80,12 +80,9 @@ export default function App() {
   const [reportOpen, setReportOpen] = useState(false)
   const [snap, setSnap] = useState(0)
   const [focus, setFocus] = useState<'gunung' | 'saya'>('gunung')
-  const [sheet, setSheet] = useState<SheetMetrics>(() => ({
-    height: 0,
-    wide: false,
-    panelWidth: 0,
-    viewportHeight: window.innerHeight,
-  }))
+  const [sheet, setSheet] = useState<SheetMetrics>(() =>
+    sheetMetrics(window.innerWidth, window.innerHeight, 0, HEADER_PX + CHROME_GAP),
+  )
   const notifications = useNotifications()
   const theme = useTheme()
   const appUpdate = useAppUpdate()
@@ -103,8 +100,10 @@ export default function App() {
    * Yang dipakai hanya tinggi masing-masing, bukan letaknya: banner diletakkan
    * di bawah kepala lewat --head-h, jadi letaknya berubah sesudah pengukuran
    * ini, sedangkan ResizeObserver hanya berbunyi saat ukurannya berubah.
+   *
+   * Diukur sebelum gambar pertama, supaya kendali peta langsung di tempatnya.
    */
-  useEffect(() => {
+  useLayoutEffect(() => {
     const head = headRef.current
     const banners = bannersRef.current
     if (!head || !banners) return
