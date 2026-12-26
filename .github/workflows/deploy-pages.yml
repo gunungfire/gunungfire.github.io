@@ -4,10 +4,8 @@ on:
   push:
     branches: [main]
   # Snapshot sumber resmi ikut terbit tiap deploy, jadi situsnya di-build ulang
-  # berkala supaya angkanya tidak basi. Cron GitHub sifatnya best-effort dan
-  # bisa telat beberapa menit; app menandai sendiri data yang mulai basi.
-  schedule:
-    - cron: '*/30 * * * *'
+  # berkala supaya angkanya tidak basi. Pemicunya penyegar-data.yml, bukan cron
+  # di sini; app menandai sendiri data yang mulai basi.
   workflow_dispatch:
 
 permissions:

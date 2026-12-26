@@ -315,9 +315,21 @@ tanpa cookie, tanpa data pribadi, tanpa sidik jari peramban.
 
 ## Deploy
 
-Setiap push ke `main` — dan tiap 30 menit lewat cron — mem-build dan menerbitkan
-app lewat `.github/workflows/deploy-pages.yml`. Bisa juga dijalankan manual dari
-tab Actions.
+Setiap push ke `main` — dan tiap ~30 menit lewat rantai penyegar — mem-build dan
+menerbitkan app lewat `.github/workflows/deploy-pages.yml`. Bisa juga dijalankan
+manual dari tab Actions.
+
+Jeda 30 menitnya tidak memakai cron, karena cron GitHub bisa telat berjam-jam:
+
+- `penyegar-data.yml` menunggu 30 menit, memicu deploy, lalu memicu dirinya
+  sendiri untuk putaran berikutnya.
+- `penjaga-penyegar.yml` berjadwal, dan menyalakan rantai itu lagi bila putus.
+  GitHub mematikan jadwalnya setelah 60 hari repo tanpa aktivitas; rantai yang
+  sedang hidup tetap jalan, tapi tidak ada yang memulihkannya bila putus.
+
+Menyalakan pertama kali: jalankan **Penjaga penyegar** dari tab Actions.
+Mematikan: nonaktifkan **Penjaga penyegar**, lalu **Penyegar data**, dan batalkan
+run yang sedang menunggu.
 
 Setelan sekali saja di GitHub:
 
@@ -328,6 +340,10 @@ Setelan sekali saja di GitHub:
    diaktifkan; mengganti default branch belakangan tidak memperbaruinya, dan job
    `deploy` gagal dengan _"Branch main is not allowed to deploy to github-pages"_
    meskipun `build` sukses.
+4. **Settings → Environments → `jeda-30-menit` → Wait timer: 30 menit.** Tanpa
+   timer ini penyegar berhenti sendiri dengan status gagal.
+4. **Settings → Environments → `jeda-30-menit` → Wait timer: 30 menit.** Tanpa
+   timer ini penyegar berhenti sendiri dengan status gagal.
 
 Base Vite diisi dari `actions/configure-pages`: kosong untuk user site seperti
 `gunungfire.github.io`, `/nama-repo/` untuk project site. Semua jalur aset,
