@@ -61,6 +61,22 @@ test('peringatan abu yang berakhir tetap dikabarkan, tapi tidak mendesak', () =>
   assert.match(r.alerts[0]?.title ?? '', /turun/)
 })
 
+test('halaman yang baru memuat tidak menghapus ingatan keadaan terakhir', () => {
+  // Urutan nyata saat app dibuka ulang: ingatan "clear", lalu "unknown" selama
+  // berkas data diunduh, lalu keadaan sebenarnya.
+  const memory = { aviation: 'clear' as const, aqiBandMax: null, newestQuakeISO: null }
+  const memuat = detectAlerts(input({ aviation: 'unknown' }), memory, ALL_ON)
+  assert.deepEqual(memuat.alerts, [])
+  assert.equal(memuat.memory.aviation, 'clear')
+  const terbaca = detectAlerts(input({ aviation: 'active' }), memuat.memory, ALL_ON)
+  assert.equal(terbaca.alerts.length, 1)
+  assert.match(terbaca.alerts[0]?.title ?? '', /naik/)
+  // Keadaan yang sama sesudah gangguan tidak diumumkan ulang.
+  const putus = detectAlerts(input({ aviation: 'unknown' }), terbaca.memory, ALL_ON)
+  const pulih = detectAlerts(input({ aviation: 'active' }), putus.memory, ALL_ON)
+  assert.deepEqual(pulih.alerts, [])
+})
+
 test('sumber yang gagal terbaca bukan kabar', () => {
   // "Belum diketahui" hanya berarti sumbernya sedang tidak terbaca.
   // Membangunkan orang untuk itu tidak ada gunanya, ke arah mana pun.

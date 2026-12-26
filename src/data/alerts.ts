@@ -74,7 +74,9 @@ export function detectAlerts(
   const alerts: Alert[] = []
   const band = input.aqi === null ? null : aqiBand(input.aqi)
   const next: AlertMemory = {
-    aviation: input.aviation,
+    // Saat halaman dibuka, sumbernya belum terbaca. Kalau "belum diketahui" ikut
+    // dicatat, keadaan terakhir hilang dan perubahan sesudahnya tak terkabarkan.
+    aviation: input.aviation === 'unknown' ? memory.aviation : input.aviation,
     aqiBandMax: band?.max ?? memory.aqiBandMax,
     newestQuakeISO: input.newestQuake?.timeISO ?? memory.newestQuakeISO,
   }
