@@ -1,4 +1,4 @@
-import { aqiBand } from '../data/aqi'
+import { aqiBand, formatAqi } from '../data/aqi'
 import type { DataStateView } from '../data/dataState'
 import { formatDecimal } from '../lib/format'
 import { SEVERITY_COLOR } from '../theme'
@@ -27,7 +27,7 @@ export function AirQualityCard({ air, dataState }: Props) {
         <>
           <div className="aqcard__head">
             <div className="aqcard__aqi mono" style={{ color: band.color }}>
-              {air.aqi}
+              {formatAqi(air.aqi)}
             </div>
             <div className="aqcard__id">
               <div className="aqcard__band" style={{ color: band.color }}>

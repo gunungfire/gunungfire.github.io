@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import type { AqiBand } from '../data/aqi'
+import { formatAqi, type AqiBand } from '../data/aqi'
 import type { GeoStatus } from '../hooks/useGeolocation'
 import { formatNumber } from '../lib/format'
 import type { ZoneVerdict } from '../lib/geo'
@@ -94,7 +94,7 @@ export const QuickFacts = memo(function QuickFacts({
       <div className="qfact">
         <span className="qfact__k">Udara</span>
         <span className="qfact__v" style={band ? { color: band.color } : undefined}>
-          {aqi === null ? '—' : aqi}
+          {aqi === null ? '—' : formatAqi(aqi)}
         </span>
         <span className="qfact__n">{band ? band.label : 'Belum terbaca'}</span>
       </div>

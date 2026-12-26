@@ -7,7 +7,7 @@
  * yang belum terbaca dikatakan belum terbaca, bukan nol, dan data contoh
  * dikatakan contoh.
  */
-import { aqiBand } from './aqi.ts'
+import { aqiBand, formatAqi } from './aqi.ts'
 import type { ZoneVerdict } from '../lib/geo.ts'
 
 export type InfoSectionId =
@@ -79,7 +79,7 @@ export function infoSummaries(i: InfoSummaryInput): Record<InfoSectionId, string
       : 'Lokasi belum aktif',
     level: 'Belum tersambung ke Badan Geologi',
     udara:
-      (band && i.aqi !== null ? `AQI ${i.aqi}, ${band.label.toLowerCase()}` : 'Kualitas udara belum terbaca') +
+      (band && i.aqi !== null ? `AQI ${formatAqi(i.aqi)}, ${band.label.toLowerCase()}` : 'Kualitas udara belum terbaca') +
       ` · abu ke ${i.windDirection.toLowerCase()}${i.windSample ? ' (contoh)' : ''}`,
     gempa: i.seismicSample
       ? 'Belum tersambung ke katalog gempa · contoh'

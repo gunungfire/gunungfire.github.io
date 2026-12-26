@@ -1,4 +1,4 @@
-import { aqiBand } from './aqi.ts'
+import { aqiBand, formatAqi } from './aqi.ts'
 import type { AviationStateId } from './aviation.ts'
 import type { NotificationRuleId } from '../types.ts'
 
@@ -106,6 +106,7 @@ export function detectAlerts(
   // membaik boleh menunggu sampai orang membuka app.
   if (
     rules.ash &&
+    input.aqi !== null &&
     band !== null &&
     memory.aqiBandMax !== null &&
     band.max > memory.aqiBandMax
@@ -113,7 +114,7 @@ export function detectAlerts(
     alerts.push({
       rule: 'ash',
       title: `Kualitas udara memburuk · ${band.label}`,
-      body: `AQI ${input.aqi} di sekitar kawah ${input.volcanoName}. ${band.advice}`,
+      body: `AQI ${formatAqi(input.aqi)} di sekitar kawah ${input.volcanoName}. ${band.advice}`,
       tag: `udara-${input.volcanoName}`,
       urgent: false,
     })
