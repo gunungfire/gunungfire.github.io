@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { emptyFeed, feedStatus, receiveFeed } from './liveFeed.ts'
+import { dueForFetch, emptyFeed, feedStatus, receiveFeed } from './liveFeed.ts'
 import type { LiveBundle } from '../types.ts'
 
 const bundle = (generatedAtISO: string): LiveBundle => ({ generatedAtISO, sources: [] })
@@ -58,4 +58,20 @@ test('pengambilan yang gagal mempertahankan salinan terakhir', () => {
   const pulih = receiveFeed(gagal, { volcanoId: 'ibu', seq: 3, result: ok('b') })
   assert.equal(pulih.fetch, 'ok')
   assert.equal(pulih.live?.generatedAtISO, 'b')
+})
+
+test('berkas yang berhasil diambil baru diminta lagi lima menit kemudian', () => {
+  for (const fetch of ['ok', 'absent'] as const) {
+    assert.equal(dueForFetch(fetch, 30_000), false)
+    assert.equal(dueForFetch(fetch, 270_000), false)
+    // Tik kesepuluh bisa datang beberapa milidetik lebih awal.
+    assert.equal(dueForFetch(fetch, 299_990), true)
+    // Jam perangkat dimundurkan: jangan menunggu sampai jamnya terkejar.
+    assert.equal(dueForFetch(fetch, -60_000), true)
+  }
+})
+
+test('pengambilan yang gagal atau belum terjawab dicoba lagi di tik berikutnya', () => {
+  assert.equal(dueForFetch('failed', 30_000), true)
+  assert.equal(dueForFetch('loading', 30_000), true)
 })

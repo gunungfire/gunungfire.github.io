@@ -43,6 +43,20 @@ export function feedStatus(state: LiveFeedState, online: boolean): FeedStatus {
   return state.fetch === 'ok' && newestFetchISO(state.live) !== null ? 'ok' : 'failed'
 }
 
+/** Berkas di server hanya berubah setiap kali CI berjalan, jadi tak perlu rapat. */
+const LIVE_POLL_MS = 5 * 60_000
+/** Kelonggaran untuk tik peramban yang datang sedikit lebih awal dari jadwalnya. */
+const TICK_SLACK_MS = 1_000
+
+/**
+ * Perlukah tik berkala mengambil berkasnya lagi. Yang gagal atau belum terjawab
+ * dicoba lagi di setiap tik, supaya layar cepat pulih saat sinyal kembali.
+ */
+export function dueForFetch(fetch: LiveFetchState, sinceMs: number): boolean {
+  if (fetch === 'failed' || fetch === 'loading') return true
+  return sinceMs < 0 || sinceMs >= LIVE_POLL_MS - TICK_SLACK_MS
+}
+
 /**
  * Terima satu jawaban. Yang diabaikan: jawaban untuk gunung lain, dan jawaban
  * yang permintaannya lebih tua daripada yang sudah dipakai. Salinan lama tetap

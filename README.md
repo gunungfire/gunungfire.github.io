@@ -167,7 +167,8 @@ Karena itu `registerType` di `vite.config.ts` adalah `prompt`, bukan
 kemampuan offline tetap menyala sejak kunjungan pertama.
 
 Angka di layar tidak menunggu semua itu: snapshot diambil ulang tiap lima menit
-dan langsung disegarkan begitu layar kembali dilihat.
+dan langsung disegarkan begitu layar kembali dilihat atau jaringan tersambung
+lagi. Pengambilan yang gagal dicoba lagi tiap 30 detik.
 
 ---
 

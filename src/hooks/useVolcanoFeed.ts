@@ -2,7 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { describeDataState, type DataStateView } from '../data/dataState'
 import { LEVELS } from '../data/levels'
 import { newestFetchISO, parseLiveBundle } from '../data/live'
-import { emptyFeed, feedStatus, receiveFeed, type LiveFeedResult } from '../data/liveFeed'
+import {
+  dueForFetch,
+  emptyFeed,
+  feedStatus,
+  receiveFeed,
+  type LiveFeedResult,
+} from '../data/liveFeed'
 import { getSnapshot, SEISMIC_SEED } from '../data/snapshot'
 import { minutesBetween } from '../lib/format'
 import type {
@@ -16,9 +22,8 @@ import type { DemoState } from './useDemo'
 import type { VolcanoRef } from '../types'
 
 const DEFAULT_LEVEL: LevelId = 'siaga'
-const POLL_MS = 30_000
-/** Snapshot di server hanya berubah setiap kali CI berjalan, jadi tak perlu rapat. */
-const LIVE_POLL_MS = 5 * 60_000
+/** Tik jam layar: umur data dihitung ulang, dan pengambilan yang gagal diulang. */
+const TICK_MS = 30_000
 /** Satu berkas per gunung: yang diunduh hanya gunung yang sedang dipantau. */
 const liveUrl = (volcanoId: string) =>
   `${import.meta.env.BASE_URL}data/live-${volcanoId}.json`
@@ -50,6 +55,7 @@ export function useVolcanoFeed(
   const [online, setOnline] = useState(() => navigator.onLine)
   const [feed, setFeed] = useState(() => emptyFeed(volcano.id))
   const requestSeq = useRef(0)
+  const lastLoadMs = useRef(0)
   // Pada gambar pertama sesudah ganti gunung, isinya masih milik gunung lama.
   // Dibaca sebagai belum ada, supaya tidak tampil maupun dikabarkan sekejap
   // atas nama gunung yang baru.
@@ -76,6 +82,7 @@ export function useVolcanoFeed(
     async (signal?: AbortSignal) => {
       const volcanoId = volcano.id
       const seq = ++requestSeq.current
+      lastLoadMs.current = Date.now()
       const receive = (result: LiveFeedResult) =>
         setFeed((prev) => receiveFeed(prev, { volcanoId, seq, result }))
       try {
@@ -102,24 +109,44 @@ export function useVolcanoFeed(
     setFeed(emptyFeed(volcano.id))
     const controller = new AbortController()
     loadLive(controller.signal)
-    const id = setInterval(() => loadLive(), LIVE_POLL_MS)
-    return () => {
-      controller.abort()
-      clearInterval(id)
-    }
+    return () => controller.abort()
   }, [loadLive, volcano.id])
 
-  const sync = useCallback(() => {
-    const iso = new Date().toISOString()
-    setNowISO(iso)
-    if (navigator.onLine) {
-      setLastSyncISO(iso)
-      loadLive()
-    }
+  /**
+   * Pada kunjungan pertama, berkas di atas diambil sebelum service worker
+   * memegang halaman, jadi salinannya tidak tersimpan. Diambil sekali lagi
+   * begitu ia mulai memegang; tanpa ini, orang yang langsung kehilangan sinyal
+   * tidak punya salinan apa pun.
+   */
+  useEffect(() => {
+    const sw = navigator.serviceWorker
+    if (!sw) return
+    const onControl = () => void loadLive()
+    sw.addEventListener('controllerchange', onControl)
+    return () => sw.removeEventListener('controllerchange', onControl)
   }, [loadLive])
 
+  const moveClock = useCallback(() => {
+    const iso = new Date().toISOString()
+    setNowISO(iso)
+    if (navigator.onLine) setLastSyncISO(iso)
+  }, [])
+
+  const sync = useCallback(() => {
+    moveClock()
+    if (navigator.onLine) void loadLive()
+  }, [moveClock, loadLive])
+
   useEffect(() => {
-    const id = setInterval(sync, POLL_MS)
+    const id = setInterval(() => {
+      moveClock()
+      const sinceMs = Date.now() - lastLoadMs.current
+      if (navigator.onLine && dueForFetch(current.fetch, sinceMs)) void loadLive()
+    }, TICK_MS)
+    return () => clearInterval(id)
+  }, [moveClock, loadLive, current.fetch])
+
+  useEffect(() => {
     // Tik berkala diredam peramban saat tab terkubur di latar, jadi halaman
     // yang ditinggal lalu dibuka lagi bisa memajang angka setengah jam lalu
     // sampai tik berikutnya tiba. Kembali melihat layar berarti menyegarkan.
@@ -127,9 +154,10 @@ export function useVolcanoFeed(
       if (document.visibilityState === 'visible') sync()
     }
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', sync)
     return () => {
-      clearInterval(id)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', sync)
     }
   }, [sync])
 
