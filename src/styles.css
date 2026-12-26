@@ -3927,14 +3927,6 @@ a.row__tel:hover {
   stroke-linecap: round;
 }
 
-.xsec__me[data-zone='in'] .xsec__mehead {
-  fill: var(--c-danger);
-}
-
-.xsec__me[data-zone='in'] .xsec__mebody {
-  stroke: var(--c-danger);
-}
-
 .xsec__me[data-zone='off'] .xsec__mehead {
   fill: none;
   stroke: var(--c-text-2);

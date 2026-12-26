@@ -9,7 +9,7 @@ import {
 } from '../../data/infoSummary'
 import type { GeolocationState } from '../../hooks/useGeolocation'
 import type { LiveQuakesState } from '../../hooks/useLiveQuakes'
-import { distanceKm, zoneVerdict } from '../../lib/geo'
+import { distanceKm } from '../../lib/geo'
 import type { MapLayer, VolcanoLevel, VolcanoSnapshot } from '../../types'
 import { AirQualityCard } from '../AirQualityCard'
 import { AshWindCard } from '../AshWindCard'
@@ -130,18 +130,16 @@ export function InfoTab({
     if (focus) reveal(focus.id)
   }, [focus, reveal])
 
-  const position = useMemo(() => {
-    if (!geo.fix) return null
-    const km = distanceKm({ lat: geo.fix.lat, lon: geo.fix.lon }, snapshot.volcano)
-    return { km, verdict: zoneVerdict(km, level.radiusKm, geo.fix.accuracyM) }
-  }, [geo.fix, snapshot.volcano, level.radiusKm])
+  const userKm = useMemo(
+    () => (geo.fix ? distanceKm(geo.fix, snapshot.volcano) : null),
+    [geo.fix, snapshot.volcano],
+  )
 
   const summary = infoSummaries({
     aviationShort: aviation.short,
     aviationAction: aviation.action,
     national: snapshot.ashNational,
-    position,
-    radiusKm: level.radiusKm,
+    userKm,
     aqi: snapshot.air?.aqi ?? null,
     windDirection: snapshot.ashfall.windDirection,
     seismicHourly: snapshot.seismicHourly,

@@ -8,7 +8,6 @@
  * mode demo dikatakan contoh.
  */
 import { aqiBand, formatAqi } from './aqi.ts'
-import type { ZoneVerdict } from '../lib/geo.ts'
 
 export type InfoSectionId =
   | 'abu'
@@ -46,8 +45,8 @@ export interface InfoSummaryInput {
   aviationShort: string
   aviationAction: string
   national: { total: number } | null
-  position: { km: number; verdict: ZoneVerdict } | null
-  radiusKm: number
+  /** Jarak pembaca dari kawah; null tanpa lokasi. */
+  userKm: number | null
   aqi: number | null
   /** Null bila angin tak terbaca. */
   windDirection: string | null
@@ -65,19 +64,16 @@ export function infoSummaries(i: InfoSummaryInput): Record<InfoSectionId, string
   const quakes = i.seismicHourly.reduce((a, b) => a + (Number.isFinite(b) && b > 0 ? b : 0), 0)
   const ring = i.population?.rings.slice().sort((a, b) => a.radiusKm - b.radiusKm)[0] ?? null
   const band = i.aqi === null ? null : aqiBand(i.aqi)
-  const km = i.position
-    ? i.position.km < 10
-      ? fmt(Math.round(i.position.km * 10) / 10)
-      : fmt(Math.round(i.position.km))
-    : null
 
   return {
     abu:
       cap(i.aviationShort) +
       (i.national ? ` · ${fmt(i.national.total)} aktif se-Indonesia` : ''),
-    posisi: i.position
-      ? `${km} km dari kawah, ${i.position.verdict} radius ${i.radiusKm} km`
-      : 'Lokasi belum aktif',
+    // Hanya jarak: radius resmi belum tersambung, jadi tidak ada vonis zona.
+    posisi:
+      i.userKm === null
+        ? 'Lokasi belum aktif'
+        : `${fmt(i.userKm < 10 ? Math.round(i.userKm * 10) / 10 : Math.round(i.userKm))} km dari kawah`,
     level: 'Belum tersambung ke Badan Geologi',
     udara:
       (band && i.aqi !== null ? `AQI ${formatAqi(i.aqi)}, ${band.label.toLowerCase()}` : 'Kualitas udara belum terbaca') +

@@ -132,7 +132,6 @@ export const CrossSection = memo(function CrossSection({
   const { scale, spans, x, y, live } = geom
   const userKm = line.userKm
   const onScale = userKm !== null && !line.userOffScale
-  const inZone = onScale && userKm <= radiusKm
   const meX = onScale ? x(userKm) : x(line.spanKm * 0.62)
   const meY = onScale ? y(coneAltitudeKm(userKm, geom.summitKm)) : GROUND
 
@@ -162,7 +161,7 @@ export const CrossSection = memo(function CrossSection({
         ? `${skyNote[0].toUpperCase()}${skyNote.slice(1)}.`
         : '',
     onScale
-      ? `Anda ${fmtKm(userKm)} km dari kawah${inZone ? `, di dalam radius ${radiusKm} km` : ''}.`
+      ? `Anda ${fmtKm(userKm)} km dari kawah.`
       : userKm !== null
         ? `Anda ${fmtKm(userKm)} km dari kawah, di luar gambar.`
         : 'Posisi Anda belum diketahui.',
@@ -234,7 +233,7 @@ export const CrossSection = memo(function CrossSection({
 
         <g
           className="xsec__me"
-          data-zone={onScale ? (inZone ? 'in' : 'out') : userKm === null ? 'off' : 'far'}
+          data-zone={onScale ? 'on' : userKm === null ? 'off' : 'far'}
           transform={`translate(${meX.toFixed(1)} ${meY.toFixed(1)})`}
         >
           {userKm === null || onScale ? (

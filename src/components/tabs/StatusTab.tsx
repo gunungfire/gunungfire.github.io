@@ -4,7 +4,7 @@ import type { AviationStatus } from '../../data/aviation'
 import type { DataStateView } from '../../data/dataState'
 import type { GeolocationState } from '../../hooks/useGeolocation'
 import { formatAge } from '../../lib/format'
-import { distanceKm, zoneVerdict } from '../../lib/geo'
+import { distanceKm } from '../../lib/geo'
 import type { SectionLine } from '../../lib/section'
 import type { VolcanoLevel, VolcanoSnapshot } from '../../types'
 import { CrossSection } from '../CrossSection'
@@ -49,11 +49,10 @@ export function StatusTab({
       ? 'var(--c-text)'
       : aviation.colors.color
 
-  const position = useMemo(() => {
-    if (!geo.fix) return null
-    const km = distanceKm({ lat: geo.fix.lat, lon: geo.fix.lon }, snapshot.volcano)
-    return { km, verdict: zoneVerdict(km, level.radiusKm, geo.fix.accuracyM) }
-  }, [geo.fix, snapshot.volcano, level.radiusKm])
+  const userKm = useMemo(
+    () => (geo.fix ? distanceKm(geo.fix, snapshot.volcano) : null),
+    [geo.fix, snapshot.volcano],
+  )
 
   const aqi = snapshot.air?.aqi ?? null
   const band = aqi === null ? null : aqiBand(aqi)
@@ -93,9 +92,7 @@ export function StatusTab({
       />
 
       <QuickFacts
-        distanceKm={position?.km ?? null}
-        verdict={position?.verdict ?? null}
-        radiusKm={level.radiusKm}
+        distanceKm={userKm}
         geoStatus={geo.status}
         onEnableLocation={geo.request}
         aqi={aqi}
