@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { DEFAULT_VOLCANO_ID, findVolcano } from '../data/volcanoes'
-import { searchWithVolcano, volcanoFromSearch } from '../data/volcanoLink'
+import { pageTitle, searchWithVolcano, volcanoFromSearch } from '../data/volcanoLink'
 
 const STORAGE_KEY = 'pantau:gunung'
 
@@ -36,6 +36,7 @@ export function useVolcanoSelection() {
 
   useEffect(() => {
     writeUrl(volcanoId)
+    document.title = pageTitle(findVolcano(volcanoId).name)
   }, [volcanoId])
 
   const selectVolcano = useCallback((id: string) => {

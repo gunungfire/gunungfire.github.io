@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { searchWithVolcano, volcanoFromSearch } from './volcanoLink.ts'
+import { pageTitle, searchWithVolcano, volcanoFromSearch } from './volcanoLink.ts'
 import { DEFAULT_VOLCANO_ID, VOLCANOES } from './volcanoes.ts'
 
 test('tautan setiap gunung menyebut gunungnya, termasuk gunung bawaan', () => {
@@ -12,6 +12,10 @@ test('tautan setiap gunung menyebut gunungnya, termasuk gunung bawaan', () => {
 
 test('parameter lain di alamat tidak hilang saat gunung diganti', () => {
   assert.equal(searchWithVolcano('?demo=1&gunung=semeru', 'ibu'), '?demo=1&gunung=ibu')
+})
+
+test('judul tab menyebut gunung yang sedang dibuka', () => {
+  assert.equal(pageTitle('Semeru'), 'Semeru — Pantau Gunung Berapi')
 })
 
 test('nama gunung yang tidak dikenal diabaikan', () => {
