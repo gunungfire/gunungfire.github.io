@@ -80,8 +80,9 @@ menunggu siklus 30 menit.
 
 Peta bukan salah satu tab, melainkan **latar seluruh app**. Isi lain duduk di
 lembar geser dengan tiga posisi: rendah untuk melihat peta, setengah untuk
-membaca sambil melihat, penuh untuk membaca saja. Di laptop lembar itu jadi
-panel kiri dan peta memakai sisa ruangnya.
+membaca sambil melihat, penuh untuk membaca saja. Di laptop dan di
+ponsel mendatar lembar itu jadi panel kiri dan peta memakai sisa ruangnya. Saat
+peta tinggal sedikit, kendali yang tidak muat disembunyikan (`src/lib/layout.ts`).
 
 Dua tab di dalam lembar: **Status** menjawab ada abu atau tidak, **Info** memuat
 sisanya dalam delapan bagian terlipat (peringatan abu, posisi, udara, gempa,

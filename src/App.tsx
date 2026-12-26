@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppFooter } from './components/AppFooter'
-import { BottomSheet, WIDE_PX, type SheetMetrics } from './components/BottomSheet'
+import { BottomSheet, type SheetMetrics } from './components/BottomSheet'
 import { DataStateBanner } from './components/DataStateBanner'
 import { DemoPanel } from './components/DemoPanel'
 import { FloatingHeader } from './components/FloatingHeader'
@@ -23,6 +23,7 @@ import { useDemo } from './hooks/useDemo'
 import { useGeolocation } from './hooks/useGeolocation'
 import { useLiveQuakes } from './hooks/useLiveQuakes'
 import { useVolcanoSelection } from './hooks/useVolcanoSelection'
+import { mapRoom, usesSidePanel } from './lib/layout'
 import { useNotifications } from './hooks/useNotifications'
 import { useStatsMode } from './hooks/useStatsMode'
 import { useVisitCount } from './hooks/useVisitCount'
@@ -83,6 +84,7 @@ export default function App() {
     height: 0,
     wide: false,
     panelWidth: 0,
+    viewportHeight: window.innerHeight,
   })
   const notifications = useNotifications()
   const theme = useTheme()
@@ -109,7 +111,7 @@ export default function App() {
     const measure = () => {
       const hb = Math.round(head.getBoundingClientRect().bottom)
       const bh = Math.round(banners.getBoundingClientRect().height)
-      const wide = window.innerWidth >= WIDE_PX
+      const wide = usesSidePanel(window.innerWidth, window.innerHeight)
       // Di layar lebar banner duduk di atas peta, bukan di bawah kepala.
       const base = wide ? WIDE_TOP : hb + CHROME_GAP
       const next = base + (bh > 0 ? bh + CHROME_GAP : 0)
@@ -232,7 +234,11 @@ export default function App() {
   )
 
   return (
-    <div className="app" style={shellStyle}>
+    <div
+      className="app"
+      style={shellStyle}
+      data-map-room={mapRoom(sheet.viewportHeight - sheet.height - chromeTop)}
+    >
       <div className="app__map">
         <VolcanoMap
           volcano={snapshot.volcano}
