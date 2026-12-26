@@ -3,6 +3,13 @@ import { SampleTag } from '../SampleTag'
 import { SEVERITY_COLOR } from '../../theme'
 import type { VolcanoSnapshot } from '../../types'
 
+/**
+ * Laporan warga belum punya penerima: tidak ada server dan tidak ada petugas
+ * yang memverifikasi. Tombolnya baru boleh tampil setelah keduanya ada, supaya
+ * tidak ada orang yang mengira laporannya sudah sampai.
+ */
+const CITIZEN_REPORTS_ENABLED: boolean = false
+
 interface Props {
   snapshot: VolcanoSnapshot
   onOpenReport: () => void
@@ -13,9 +20,11 @@ export function FeedTab({ snapshot, onOpenReport }: Props) {
     <div className="tabview">
       <div className="feedhead feedhead--first">
         <h2 className="feedhead__title">Laporan resmi BMKG</h2>
-        <button type="button" className="feedhead__action" onClick={onOpenReport}>
-          Kirim laporan warga
-        </button>
+        {CITIZEN_REPORTS_ENABLED && (
+          <button type="button" className="feedhead__action" onClick={onOpenReport}>
+            Kirim laporan warga
+          </button>
+        )}
       </div>
       <div className="rows">
         {snapshot.feed.length === 0 && (
@@ -47,8 +56,9 @@ export function FeedTab({ snapshot, onOpenReport }: Props) {
         ))}
       </div>
       <p className="feednote">
-        Hanya laporan dari lembaga resmi yang tampil di sini. Laporan warga
-        masuk setelah diverifikasi petugas.
+        Hanya laporan dari lembaga resmi yang tampil di sini.
+        {CITIZEN_REPORTS_ENABLED &&
+          ' Laporan warga masuk setelah diverifikasi petugas.'}
       </p>
     </div>
   )

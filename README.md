@@ -331,8 +331,9 @@ manifest, dan `navigateFallback` service worker ikut base tersebut.
 - **Titik kumpul masih perkiraan.** Jaraknya dihitung sungguhan dari GPS, tapi
   koordinatnya setingkat desa, bukan bangunan, dan belum dari BPBD. Cukup untuk
   mengurutkan mana yang terdekat, tidak cukup untuk menuntun langkah.
-- **Laporan warga belum terkirim ke mana pun**, dan alur verifikasi petugas belum
-  dirancang.
+- **Laporan warga belum punya penerima**, dan alur verifikasi petugas belum
+  dirancang. Tombolnya disembunyikan lewat `CITIZEN_REPORTS_ENABLED` di
+  `src/components/tabs/FeedTab.tsx` sampai keduanya ada.
 - **Notifikasi belum punya Push API**, jadi tidak sampai ke perangkat yang mati.
 
 `project/` berisi prototipe HTML dari Claude Design dan `chats/` transkrip
