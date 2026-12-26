@@ -3,6 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { destinationPoint, distanceKm } from '../lib/geo'
 import { formatNumber } from '../lib/format'
+import { advisoryPopup, bmkgPopup, bmkgTooltip, usgsPopup } from '../lib/mapPopup'
 import type { GeolocationState } from '../hooks/useGeolocation'
 import type { LiveQuake } from '../hooks/useLiveQuakes'
 import type { AshAdvisory, Epicentre, MapLayer, VolcanoRef } from '../types'
@@ -143,15 +144,6 @@ function magRadius(mag: number): number {
 function formatCoords(lat: number, lon: number): string {
   return `${Math.abs(lat).toFixed(3)}°${lat < 0 ? 'S' : 'N'} ${Math.abs(lon).toFixed(3)}°${lon < 0 ? 'W' : 'E'}`
 }
-
-const clockWIB = (iso: string) =>
-  new Date(iso).toLocaleString('id-ID', {
-    timeZone: 'Asia/Jakarta',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 
 /**
  * Peta sungguhan: petak dasar OpenStreetMap atau OpenTopoMap, semua bentuk di
@@ -405,15 +397,7 @@ export function VolcanoMap({
             fillColor: pal.neutral,
             fillOpacity: a.namedHere ? 0.28 : 0.14,
             dashArray: a.namedHere ? undefined : '4 5',
-          }).bindPopup(
-            `Area peringatan abu ${a.fir ?? 'FIR tidak disebut'}${
-              a.topFt === null ? '' : `, puncak FL${Math.round(a.topFt / 100)}`
-            }. ${
-              a.namedHere
-                ? `Teksnya menyebut ${volcano.name}.`
-                : 'Teksnya tidak menyebut gunung ini — bisa milik gunung lain.'
-            } Sumber: SIGMET via NOAA Aviation Weather Center.`,
-          ),
+          }).bindPopup(advisoryPopup(a, volcano.name)),
         )
         for (const point of a.polygon) focusPoints.push(point)
       }
@@ -455,14 +439,8 @@ export function VolcanoMap({
             fillColor: pal.sea,
             fillOpacity: 0.75,
           })
-            .bindTooltip(`M ${q.magnitude} · BMKG`, { direction: 'top' })
-            .bindPopup(
-              `<strong>M ${q.magnitude}</strong> · ${q.area}<br>${
-                q.depth ? `Kedalaman ${q.depth}. ` : ''
-              }${q.distanceKm} km dari kawah, ${clockWIB(q.timeISO)} WIB.${
-                q.potential ? `<br>${q.potential}` : ''
-              }<br><span class="lpop__src">Sumber: BMKG</span>`,
-            ),
+            .bindTooltip(bmkgTooltip(q), { direction: 'top' })
+            .bindPopup(bmkgPopup(q)),
         )
         focusPoints.push([q.lat, q.lon])
       }
@@ -478,13 +456,7 @@ export function VolcanoMap({
             fillOpacity: 0.7,
           })
             .bindTooltip(`M ${q.mag.toFixed(1)} · USGS`, { direction: 'top' })
-            .bindPopup(
-              `<strong>M ${q.mag.toFixed(1)}</strong> · ${q.place}<br>${
-                q.depthKm === null ? '' : `Kedalaman ${Math.round(q.depthKm)} km. `
-              }${q.distanceKm} km dari kawah, ${clockWIB(q.timeISO)} WIB.${
-                q.tsunami ? '<br>Ditandai berpotensi tsunami.' : ''
-              }<br><a href="${q.url}" target="_blank" rel="noopener noreferrer">Halaman resmi kejadian →</a>`,
-            ),
+            .bindPopup(usgsPopup(q)),
         )
         focusPoints.push([q.lat, q.lon])
       }
