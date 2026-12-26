@@ -28,6 +28,23 @@ test('gagal dan offline tanpa data menyebutnya dan memberi nomor darurat', () =>
   }
 })
 
+test('tidak ada janji SMS atau notifikasi yang tidak dimiliki app', () => {
+  for (const status of ['ok', 'failed', 'offline'] as const) {
+    for (const hasData of [true, false]) {
+      const v = lihat(hasData, status, '2026-12-01T08:15:00.000Z')
+      assert.doesNotMatch(teks(v), /SMS|notifikasi|dikirim/)
+    }
+  }
+})
+
+test('salinan dari hari lain menyebut tanggalnya', () => {
+  const lama = lihat(true, 'offline', '2026-12-01T08:15:00.000Z')
+  assert.match(lama.sourceTime, /1 Des 2026/)
+  assert.match(lama.banner?.note ?? '', /1 Des 2026/)
+  assert.match(lihat(true, 'ok', '2026-12-01T08:15:00.000Z').sourceTime, /1 Des 2026/)
+  assert.doesNotMatch(lihat(true, 'offline', '2026-12-04T08:15:00.000Z').sourceTime, /2026/)
+})
+
 test('dengan data, keadaannya mengikuti umur bacaan', () => {
   assert.equal(lihat(true, 'ok').label, 'LIVE')
   assert.equal(lihat(true, 'ok', '2026-12-04T08:15:00.000Z').label, 'BASI')

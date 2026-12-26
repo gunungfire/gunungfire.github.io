@@ -1,4 +1,11 @@
-import { formatAge, formatDuration, formatTime, minutesBetween } from '../lib/format.ts'
+import {
+  formatAge,
+  formatDate,
+  formatDateTime,
+  formatDuration,
+  formatTime,
+  minutesBetween,
+} from '../lib/format.ts'
 import type { DataStateId, FeedStatus } from '../types.ts'
 
 /**
@@ -92,7 +99,12 @@ export function describeDataState(params: {
   const ageMinutes = Math.max(0, minutesBetween(updatedAtISO, nowISO))
   const id = resolveDataStateId(status, ageMinutes)
   const age = formatAge(ageMinutes)
-  const clock = formatTime(updatedAtISO)
+  // Salinan di perangkat bisa berumur berhari-hari. Jam tanpa tanggal membuat
+  // bacaan kemarin terbaca seolah milik hari ini.
+  const clock =
+    formatDate(updatedAtISO) === formatDate(nowISO)
+      ? formatTime(updatedAtISO)
+      : formatDateTime(updatedAtISO)
 
   switch (id) {
     case 'stale':
@@ -107,7 +119,7 @@ export function describeDataState(params: {
         ageMinutes,
         banner: {
           title: `Data belum diperbarui ${formatDuration(ageMinutes)}`,
-          note: 'Angka di bawah adalah yang terakhir diketahui. Perubahan status tetap dikirim lewat notifikasi.',
+          note: 'Angka di bawah adalah yang terakhir diketahui. Untuk keadaan darurat, hubungi 112.',
         },
       }
     case 'failed':
@@ -129,7 +141,7 @@ export function describeDataState(params: {
       return {
         id,
         label: 'OFFLINE',
-        sub: 'mode hemat data',
+        sub: age,
         sourceTime: `dari penyimpanan ${clock}`,
         dim: 0.8,
         isFailed: false,
@@ -137,7 +149,7 @@ export function describeDataState(params: {
         ageMinutes,
         banner: {
           title: 'Mode offline aktif',
-          note: 'Menampilkan salinan terakhir. Perintah evakuasi tetap masuk lewat SMS tanpa internet.',
+          note: `Menampilkan salinan ${clock}. App ini tidak menerima perintah evakuasi: ikuti arahan petugas, atau hubungi 112.`,
         },
       }
     default:
