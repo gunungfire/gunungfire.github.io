@@ -20,7 +20,9 @@ export type InfoSectionId =
   | 'laporan'
   | 'panduan'
 
+/** Panduan di atas: di situlah nomor darurat dan langkah yang dicari saat genting. */
 export const INFO_ORDER: InfoSectionId[] = [
+  'panduan',
   'abu',
   'posisi',
   'udara',
@@ -28,7 +30,6 @@ export const INFO_ORDER: InfoSectionId[] = [
   'wilayah',
   'level',
   'laporan',
-  'panduan',
 ]
 
 export const INFO_TITLE: Record<InfoSectionId, string> = {
@@ -56,6 +57,27 @@ export interface InfoSummaryInput {
   seismicSample: boolean
   population: { rings: { radiusKm: number; people: number }[] } | null
   feedCount: number
+}
+
+/**
+ * Bagian yang isinya kosong dikumpulkan di bawah, supaya tidak tampil setara
+ * dengan yang berisi. Hanya tiga bagian pelengkap yang boleh pindah: abu,
+ * posisi, udara, dan gempa tetap di tempatnya, karena di sana "belum terbaca"
+ * adalah kabar yang harus terlihat.
+ */
+export function infoGroups(i: Pick<InfoSummaryInput, 'population' | 'feedCount'>): {
+  filled: InfoSectionId[]
+  empty: InfoSectionId[]
+} {
+  const isEmpty = (id: InfoSectionId) =>
+    // Level resmi belum punya sumber data sama sekali.
+    id === 'level' ||
+    (id === 'wilayah' && !i.population?.rings.length) ||
+    (id === 'laporan' && i.feedCount === 0)
+  return {
+    filled: INFO_ORDER.filter((id) => !isEmpty(id)),
+    empty: INFO_ORDER.filter(isEmpty),
+  }
 }
 
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { INFO_ORDER, INFO_TITLE, infoSummaries, type InfoSummaryInput } from './infoSummary.ts'
+import {
+  INFO_ORDER,
+  INFO_TITLE,
+  infoGroups,
+  infoSummaries,
+  type InfoSummaryInput,
+} from './infoSummary.ts'
 
 // Nilai Sinabung dari run CI #63.
 const SINABUNG: InfoSummaryInput = {
@@ -60,4 +66,30 @@ test('posisi menyebut jarak saja, tanpa vonis zona dari radius contoh', () => {
   assert.equal(s.posisi, '3,2 km dari kawah')
   assert.equal(infoSummaries({ ...SINABUNG, userKm: 41.6 }).posisi, '42 km dari kawah')
   assert.equal(infoSummaries(SINABUNG).posisi, 'Lokasi belum aktif')
+})
+
+test('panduan dan nomor darurat selalu paling atas', () => {
+  assert.equal(INFO_ORDER[0], 'panduan')
+  assert.equal(infoGroups({ population: null, feedCount: 0 }).filled[0], 'panduan')
+})
+
+test('bagian tanpa data dikumpulkan, dan kembali begitu datanya ada', () => {
+  const none = infoGroups({ population: null, feedCount: 0 })
+  assert.deepEqual(none.filled, ['panduan', 'abu', 'posisi', 'udara', 'gempa'])
+  assert.deepEqual(none.empty, ['wilayah', 'level', 'laporan'])
+
+  const some = infoGroups(SINABUNG)
+  assert.deepEqual(some.filled, ['panduan', 'abu', 'posisi', 'udara', 'gempa', 'wilayah', 'laporan'])
+  assert.deepEqual(some.empty, ['level'])
+
+  // Penduduk tanpa satu cincin pun sama dengan tidak terbaca.
+  assert.ok(infoGroups({ population: { rings: [] }, feedCount: 1 }).empty.includes('wilayah'))
+})
+
+test('tidak ada bagian yang hilang atau muncul dua kali', () => {
+  for (const population of [null, SINABUNG.population])
+    for (const feedCount of [0, 3]) {
+      const g = infoGroups({ population, feedCount })
+      assert.deepEqual([...g.filled, ...g.empty].sort(), [...INFO_ORDER].sort())
+    }
 })

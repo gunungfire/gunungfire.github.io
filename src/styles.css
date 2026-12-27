@@ -4224,6 +4224,26 @@ a.row__tel:hover {
   line-height: 1.35;
 }
 
+.isec__group {
+  margin: 0;
+  padding: 22px 0 4px;
+  font-family: var(--f-mono);
+  font-size: var(--t-3xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-text-2);
+}
+
+.isec--empty .isec__btn {
+  min-height: 44px;
+  padding: 8px 0;
+}
+
+.isec--empty .isec__t {
+  font-weight: 500;
+  color: var(--c-text-2);
+}
+
 .isec__chev {
   grid-column: 2;
   grid-row: 1 / span 2;
