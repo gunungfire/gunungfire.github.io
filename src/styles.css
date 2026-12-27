@@ -3958,35 +3958,6 @@ a.row__tel:hover {
   stroke-linecap: round;
 }
 
-.xsec__me[data-zone='off'] .xsec__mehead {
-  fill: none;
-  stroke: var(--c-text-2);
-  stroke-width: 1.4;
-  stroke-dasharray: 2 2;
-}
-
-.xsec__me[data-zone='off'] .xsec__mebody {
-  stroke: var(--c-text-2);
-  stroke-width: 1.4;
-  stroke-dasharray: 2 2;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .xsec__me[data-zone='off'] {
-    animation: ghost 2.4s ease-in-out infinite;
-  }
-}
-
-@keyframes ghost {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-
 /* ---------- seismogram 24 jam ---------- */
 
 .seisstrip {

@@ -162,8 +162,6 @@ export const CrossSection = memo(function CrossSection({
   const { scale, spans, x, y, live } = geom
   const userKm = line.userKm
   const onScale = userKm !== null && !line.userOffScale
-  const meX = onScale ? x(userKm) : x(line.spanKm * 0.62)
-  const meY = onScale ? y(coneAltitudeKm(userKm, geom.summitKm)) : GROUND
 
   const skyNote =
     live === null
@@ -258,21 +256,17 @@ export const CrossSection = memo(function CrossSection({
           A
         </text>
 
-        <g
-          className="xsec__me"
-          data-zone={onScale ? 'on' : userKm === null ? 'off' : 'far'}
-          transform={`translate(${meX.toFixed(1)} ${meY.toFixed(1)})`}
-        >
-          {userKm === null || onScale ? (
-            <>
-              <circle className="xsec__mehead" cx="0" cy="-19" r="3.4" />
-              <path className="xsec__mebody" d="M0 -15 L0 -6 M0 -6 L-3.5 0 M0 -6 L3.5 0 M-4 -12 L4 -12" />
-              <text className="xsec__met" x="0" y="-28" textAnchor="middle">
-                {userKm === null ? 'Anda di mana?' : `B · Anda ${fmtKm(userKm)} km`}
-              </text>
-            </>
-          ) : null}
-        </g>
+        {/* Tanpa lokasi, tidak ada sosok yang digambar: gambarnya hanya memuat
+            yang diketahui. Aria-label tetap menyebut posisinya belum diketahui. */}
+        {onScale && (
+          <g transform={`translate(${x(userKm).toFixed(1)} ${y(coneAltitudeKm(userKm, geom.summitKm)).toFixed(1)})`}>
+            <circle className="xsec__mehead" cx="0" cy="-19" r="3.4" />
+            <path className="xsec__mebody" d="M0 -15 L0 -6 M0 -6 L-3.5 0 M0 -6 L3.5 0 M-4 -12 L4 -12" />
+            <text className="xsec__met" x="0" y="-28" textAnchor="middle">
+              B · Anda {fmtKm(userKm)} km
+            </text>
+          </g>
+        )}
         {line.userOffScale && userKm !== null && (
           <text className="xsec__met xsec__met--far" x={W - RIGHT_PX} y={GROUND - 12} textAnchor="end">
             Anda {fmtKm(userKm)} km →
