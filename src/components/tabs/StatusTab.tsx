@@ -22,7 +22,7 @@ interface Props {
 }
 
 /**
- * Layar pertama: satu jawaban, satu gambar, tiga angka, satu tindakan.
+ * Layar pertama: satu jawaban, satu tindakan, satu gambar, tiga angka.
  *
  * Jawabannya ditulis di langit penampang, karena itulah yang ditanyakan orang
  * pertama kali: ada abu atau tidak. Semua isi lain tetap ada di tab Info.
@@ -74,6 +74,31 @@ export function StatusTab({
           )}
         </div>
 
+        {/* Di atas gambar, supaya terlihat tanpa menggulir. Di luar .verdict:
+            kunci di sana berganti saat data berganti, tombolnya tidak boleh
+            ikut dibuat ulang di bawah jari. */}
+        <div className="stact">
+          <button
+            type="button"
+            className={`stact__btn stact__btn--${aviation.id}`}
+            aria-expanded={stepsOpen}
+            onClick={() => setStepsOpen((v) => !v)}
+          >
+            <span>Yang harus saya lakukan</span>
+            <span aria-hidden="true">{stepsOpen ? '↑' : '↓'}</span>
+          </button>
+          {stepsOpen && (
+            <ol className="stact__steps">
+              {snapshot.quickActions.map((item, i) => (
+                <li key={item.n} style={{ '--step': i } as React.CSSProperties}>
+                  <span className="mono">{item.n}</span>
+                  {item.text}
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+
         <CrossSection
           volcano={snapshot.volcano}
           line={section}
@@ -107,26 +132,7 @@ export function StatusTab({
         </div>
       )}
 
-      <div className="stact">
-        <button
-          type="button"
-          className={`stact__btn stact__btn--${aviation.id}`}
-          aria-expanded={stepsOpen}
-          onClick={() => setStepsOpen((v) => !v)}
-        >
-          <span>Yang harus saya lakukan</span>
-          <span aria-hidden="true">{stepsOpen ? '↑' : '↓'}</span>
-        </button>
-        {stepsOpen && (
-          <ol className="stact__steps">
-            {snapshot.quickActions.map((item, i) => (
-              <li key={item.n} style={{ '--step': i } as React.CSSProperties}>
-                <span className="mono">{item.n}</span>
-                {item.text}
-              </li>
-            ))}
-          </ol>
-        )}
+      <div className="stmore">
         <button type="button" className="stact__more" onClick={() => onOpenInfo()}>
           Semua info, panduan, dan sumber →
         </button>
