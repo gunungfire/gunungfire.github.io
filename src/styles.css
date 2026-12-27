@@ -1546,6 +1546,17 @@ button {
   border-top: 2px dashed currentColor;
 }
 
+.lmapoff__retry {
+  display: block;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 6px 14px;
+  border: 1px solid currentColor;
+  border-radius: var(--r-sm);
+  color: inherit;
+  font-weight: 600;
+}
+
 .lmapoff {
   position: absolute;
   left: 10px;

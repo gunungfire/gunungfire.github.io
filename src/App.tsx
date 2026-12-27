@@ -1,4 +1,4 @@
-import { startTransition, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, startTransition, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AppFooter } from './components/AppFooter'
 import { BottomSheet } from './components/BottomSheet'
 import { DataStateBanner } from './components/DataStateBanner'
@@ -7,7 +7,7 @@ import { FloatingHeader } from './components/FloatingHeader'
 import { MapControls } from './components/MapControls'
 import { SheetNav, TAB_ORDER, type TabId } from './components/SheetNav'
 import { UpdateBanner } from './components/UpdateBanner'
-import { VolcanoMap } from './components/VolcanoMap'
+import { MapUnavailable } from './components/MapUnavailable'
 import { NotificationSheet } from './components/sheets/NotificationSheet'
 import { VolcanoSheet } from './components/sheets/VolcanoSheet'
 import { ReportSheet } from './components/sheets/ReportSheet'
@@ -32,6 +32,17 @@ import { useVolcanoFeed } from './hooks/useVolcanoFeed'
 import { sectionLine } from './lib/section'
 import { DATA_STATE_COLORS, DATA_STATE_DIM } from './theme'
 import type { MapLayer } from './types'
+
+/**
+ * Leaflet hampir sepertiga dari seluruh skrip, padahal jawaban utama halaman
+ * ini ada di lembar, bukan di peta. Unduhannya dimulai saat itu juga, tapi
+ * lembar tidak menunggunya. Bila gagal, sisa halaman harus tetap terbaca.
+ */
+const mapModule = import('./components/VolcanoMap').then(
+  (m) => ({ default: m.VolcanoMap }),
+  () => ({ default: MapUnavailable }),
+)
+const VolcanoMap = lazy(() => mapModule)
 
 /**
  * Tebakan awal tinggi kepala mengapung, hanya dipakai untuk gambar pertama
@@ -243,23 +254,25 @@ export default function App() {
       data-map-room={mapRoom(sheet.viewportHeight - sheet.height - chromeTop)}
     >
       <div className="app__map">
-        <VolcanoMap
-          volcano={snapshot.volcano}
-          radiusKm={level.radiusKm}
-          layer={layer}
-          accent={aviation.colors.color}
-          geo={geo}
-          ashHeadingDeg={snapshot.ashfall.ashHeadingDeg}
-          windSpeedKmh={snapshot.ashfall.windSpeedKmh ?? 0}
-          advisories={snapshot.ashAdvisories}
-          population={snapshot.population}
-          bmkgEpicentres={snapshot.bmkgEpicentres}
-          usgsQuakes={liveQuakes.quakes}
-          chrome={chrome}
-          focus={focus}
-          tema={theme.tema}
-          sectionEnd={section.end}
-        />
+        <Suspense fallback={<div className="lmap" />}>
+          <VolcanoMap
+            volcano={snapshot.volcano}
+            radiusKm={level.radiusKm}
+            layer={layer}
+            accent={aviation.colors.color}
+            geo={geo}
+            ashHeadingDeg={snapshot.ashfall.ashHeadingDeg}
+            windSpeedKmh={snapshot.ashfall.windSpeedKmh ?? 0}
+            advisories={snapshot.ashAdvisories}
+            population={snapshot.population}
+            bmkgEpicentres={snapshot.bmkgEpicentres}
+            usgsQuakes={liveQuakes.quakes}
+            chrome={chrome}
+            focus={focus}
+            tema={theme.tema}
+            sectionEnd={section.end}
+          />
+        </Suspense>
       </div>
 
       <FloatingHeader

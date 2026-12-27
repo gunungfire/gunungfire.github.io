@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
 import { destinationPoint, distanceKm } from '../lib/geo'
 import { formatNumber } from '../lib/format'
 import { advisoryPopup, bmkgPopup, bmkgTooltip, usgsPopup } from '../lib/mapPopup'
