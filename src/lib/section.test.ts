@@ -3,11 +3,13 @@ import { test } from 'node:test'
 import { bearingDeg, destinationPoint, distanceKm } from './geo.ts'
 import {
   ashAlongSection,
+  boxesOverlap,
   coneAltitudeKm,
   coneFootKm,
   FALLBACK_BEARING_DEG,
   flightLevels,
   kmTicks,
+  labelBox,
   MAX_ALT_KM,
   MIN_ALT_KM,
   MIN_SPAN_KM,
@@ -173,4 +175,27 @@ test('peringatan tanpa poligon atau tanpa puncak tidak bisa digambar ke skala', 
     ashAlongSection({ ...base, advisory: { polygon: boxAround(SINABUNG, 5), topM: null, baseFt: 0 } }),
     [],
   )
+})
+
+test('kotak label mengikuti jangkar teksnya', () => {
+  const end = labelBox('FL200 · 6,1 km', 366, 60, 'end')
+  assert.ok(Math.abs(end.right - 368) < 1e-9)
+  assert.ok(Math.abs(end.left - (366 - 14 * 6.6 - 2)) < 1e-9)
+  assert.ok(end.top < 60 - 11 && end.bottom > 60)
+  const start = labelBox('abu', 10, 60, 'start')
+  assert.ok(Math.abs(start.left - 8) < 1e-9)
+  assert.ok(Math.abs(start.right - (10 + 3 * 6.6 + 2)) < 1e-9)
+})
+
+test('label dianggap tertimpa hanya bila kotaknya benar-benar beririsan', () => {
+  const label = labelBox('FL200 · 6,1 km', 366, 60, 'end')
+  assert.equal(boxesOverlap(label, { left: 300, right: 400, top: 40, bottom: 250 }), true)
+  // Awan yang memuat label seluruhnya, dan awan setipis garis di dalamnya.
+  assert.equal(boxesOverlap(label, { left: 0, right: 400, top: 0, bottom: 250 }), true)
+  assert.equal(boxesOverlap(label, { left: 340, right: 344, top: 54, bottom: 58 }), true)
+  // Berhenti di kiri label, atau puncaknya di bawah label.
+  assert.equal(boxesOverlap(label, { left: 0, right: 200, top: 0, bottom: 250 }), false)
+  assert.equal(boxesOverlap(label, { left: 0, right: 400, top: 70, bottom: 250 }), false)
+  // Hanya bersentuhan di tepi: tidak menimpa.
+  assert.equal(boxesOverlap(label, { left: label.right, right: 400, top: 0, bottom: 250 }), false)
 })

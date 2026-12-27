@@ -169,6 +169,41 @@ export function coneFootKm(summitKm: number): number {
   return Math.min(8, Math.max(2.5, summitKm * 2.2))
 }
 
+/** Kotak di dalam gambar, dalam piksel; y membesar ke bawah. */
+export interface Box {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
+const LABEL_FONT_PX = 11
+/** Lebar satu huruf IBM Plex Mono: 0,6 em untuk semua huruf. */
+const LABEL_CHAR_PX = LABEL_FONT_PX * 0.6
+/** Setengah tebal halo label di styles.css (stroke-width 4px). */
+const LABEL_HALO_PX = 2
+
+/** Kotak satu label mono 11 px, termasuk halonya, dari titik jangkar teksnya. */
+export function labelBox(
+  text: string,
+  x: number,
+  baselineY: number,
+  anchor: 'start' | 'end',
+): Box {
+  const width = text.length * LABEL_CHAR_PX
+  const left = anchor === 'end' ? x - width : x
+  return {
+    left: left - LABEL_HALO_PX,
+    right: left + width + LABEL_HALO_PX,
+    top: baselineY - LABEL_FONT_PX - LABEL_HALO_PX,
+    bottom: baselineY + LABEL_HALO_PX + 1,
+  }
+}
+
+export function boxesOverlap(a: Box, b: Box): boolean {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+}
+
 export interface AshSpan {
   /** Bentangan di sepanjang garis; negatif berarti di belakang kawah. */
   fromKm: number
