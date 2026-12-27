@@ -8,7 +8,7 @@ import {
   velocity,
   type Sample,
 } from '../lib/gesture'
-import { usesSidePanel } from '../lib/layout'
+import { panelWidthFor, sheetMetrics, snapPointsFor, usesSidePanel, type SheetMetrics } from '../lib/layout'
 
 /**
  * Sisa layar di atas lembar saat dibuka penuh, bila induk belum mengukur
@@ -21,15 +21,6 @@ const PULL_SLOP_PX = 3
 
 /** Klik yang menyusul tarikan atau geseran ditelan selama ini. */
 const CLICK_GUARD_MS = 350
-
-export interface SheetMetrics {
-  /** Tinggi lembar sekarang, dipakai peta untuk menghitung ruang yang tertutup. */
-  height: number
-  wide: boolean
-  /** Lebar panel kiri saat layar lebar; 0 saat lembar menempel di bawah. */
-  panelWidth: number
-  viewportHeight: number
-}
 
 interface Props {
   /** Tiga posisi jepret dihitung dari tinggi layar. */
@@ -58,16 +49,6 @@ interface Props {
   pageCount: number
   onPage: (page: number) => void
   children: ReactNode
-}
-
-function snapPointsFor(viewportH: number, topGap: number): [number, number, number] {
-  const full = viewportH - topGap
-  const mid = Math.min(Math.round(viewportH * 0.58), full)
-  return [Math.min(348, Math.round(viewportH * 0.44), mid), mid, full]
-}
-
-function panelWidthFor(viewportW: number): number {
-  return Math.min(420, Math.max(340, Math.round(viewportW * 0.32)))
 }
 
 const reducedMotion = () =>
@@ -167,14 +148,11 @@ export function BottomSheet({
   const panelWidth = wide ? panelWidthFor(viewport.w) : 0
   const full = !wide && snap === snaps.length - 1
 
-  useEffect(() => {
-    onMetrics({
-      height: wide ? 0 : height,
-      wide,
-      panelWidth,
-      viewportHeight: viewport.h,
-    })
-  }, [onMetrics, height, wide, panelWidth, viewport.h])
+  // Sebelum gambar, supaya kendali peta berangkat bersama lembarnya, bukan
+  // satu frame di belakangnya.
+  useLayoutEffect(() => {
+    onMetrics(sheetMetrics(viewport.w, viewport.h, snap, topGap))
+  }, [onMetrics, viewport.w, viewport.h, snap, topGap])
 
   /**
    * Pendengar sentuh dipasang sekali; nilai terbaru dibaca lewat ref supaya

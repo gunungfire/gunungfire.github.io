@@ -67,21 +67,32 @@ export const Ridge = memo(function Ridge({ items, selectedId, onSelect }: Props)
     if (!rafRef.current) rafRef.current = requestAnimationFrame(measureEdges)
   }, [measureEdges])
 
-  // Gunung terpilih digeser ke tengah. Pertama kali tanpa animasi, supaya
-  // halaman tidak terlihat bergerak sendiri saat dibuka.
+  // Gunung terpilih digeser ke tengah. Pertama kali tanpa animasi dan sebelum
+  // gambar pertama, supaya halaman tidak terlihat bergerak sendiri saat dibuka.
+  //
+  // Sesudahnya menunggu dua frame: ganti gunung mengubah hampir seluruh
+  // halaman, dan membaca letak saat itu juga memaksa peramban menata ulang
+  // semuanya sebelum sempat menggambar apa pun.
   useLayoutEffect(() => {
-    const list = listRef.current
-    if (!list || !scroll) return
-    const idx = items.findIndex((i) => i.id === selectedId)
-    const li = list.children[idx] as HTMLElement | undefined
-    if (!li) return
-    const target = li.offsetLeft + li.offsetWidth / 2 - list.clientWidth / 2
-    list.scrollTo({
-      left: Math.max(0, target),
-      behavior: firstRef.current || prefersReducedMotion() ? 'auto' : 'smooth',
+    const center = (behavior: ScrollBehavior) => {
+      const list = listRef.current
+      if (!list || !scroll) return
+      const idx = items.findIndex((i) => i.id === selectedId)
+      const li = list.children[idx] as HTMLElement | undefined
+      if (!li) return
+      const target = li.offsetLeft + li.offsetWidth / 2 - list.clientWidth / 2
+      list.scrollTo({ left: Math.max(0, target), behavior })
+      measureEdges()
+    }
+    if (firstRef.current) {
+      firstRef.current = false
+      center('auto')
+      return
+    }
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => center(prefersReducedMotion() ? 'auto' : 'smooth'))
     })
-    firstRef.current = false
-    measureEdges()
+    return () => cancelAnimationFrame(raf)
   }, [selectedId, items, scroll, measureEdges])
 
   useEffect(() => {

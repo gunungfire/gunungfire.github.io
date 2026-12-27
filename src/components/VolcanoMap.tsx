@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
 import { destinationPoint, distanceKm } from '../lib/geo'
 import { formatNumber } from '../lib/format'
 import { advisoryPopup, bmkgPopup, bmkgTooltip, usgsPopup } from '../lib/mapPopup'
@@ -74,6 +73,9 @@ interface Props {
   sectionEnd: { lat: number; lon: number }
 }
 
+const tokenCache = new Map<string, string>()
+let tokenTheme: string | null = null
+
 /*
  * Leaflet menggambar ke SVG lewat atribut, bukan lewat CSS, jadi ia butuh
  * nilai warna sungguhan — var(--...) tidak bisa dipakai di sini. Nilainya
@@ -85,9 +87,19 @@ interface Props {
  */
 function token(name: string, fallback: string): string {
   if (typeof document === 'undefined') return fallback
+  // Nilai token hanya berubah bersama tema, sedangkan membacanya memaksa
+  // peramban menghitung ulang gaya seluruh halaman, jadi disimpan per tema.
+  const theme = document.documentElement.getAttribute('data-theme')
+  if (theme !== tokenTheme) {
+    tokenTheme = theme
+    tokenCache.clear()
+  }
+  const known = tokenCache.get(name)
+  if (known) return known
   const v = getComputedStyle(document.documentElement)
     .getPropertyValue(name)
     .trim()
+  if (v) tokenCache.set(name, v)
   return v || fallback
 }
 

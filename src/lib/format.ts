@@ -111,15 +111,24 @@ export function minutesBetween(fromISO: string, toISO: string): number {
   return (new Date(toISO).getTime() - new Date(fromISO).getTime()) / 60000
 }
 
+// Intl.NumberFormat mahal dibuat dan murah dipakai, jadi dibuat sekali saja.
+const wholeFormat = new Intl.NumberFormat('id-ID')
+const decimalFormats = new Map<number, Intl.NumberFormat>()
+
 /** Indonesian thousands separator: 1200 -> "1.200" */
 export function formatNumber(value: number): string {
-  return new Intl.NumberFormat('id-ID').format(value)
+  return wholeFormat.format(value)
 }
 
 /** Indonesian decimal comma: 3.1 -> "3,1" */
 export function formatDecimal(value: number, digits = 1): string {
-  return new Intl.NumberFormat('id-ID', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(value)
+  let format = decimalFormats.get(digits)
+  if (!format) {
+    format = new Intl.NumberFormat('id-ID', {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    })
+    decimalFormats.set(digits, format)
+  }
+  return format.format(value)
 }

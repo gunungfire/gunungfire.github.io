@@ -7,6 +7,7 @@
  * yang belum terbaca dikatakan belum terbaca, bukan nol, dan data contoh di
  * mode demo dikatakan contoh.
  */
+import { formatNumber } from '../lib/format.ts'
 import { aqiBand, formatAqi } from './aqi.ts'
 
 export type InfoSectionId =
@@ -19,7 +20,9 @@ export type InfoSectionId =
   | 'laporan'
   | 'panduan'
 
+/** Panduan di atas: di situlah nomor darurat dan langkah yang dicari saat genting. */
 export const INFO_ORDER: InfoSectionId[] = [
+  'panduan',
   'abu',
   'posisi',
   'udara',
@@ -27,7 +30,6 @@ export const INFO_ORDER: InfoSectionId[] = [
   'wilayah',
   'level',
   'laporan',
-  'panduan',
 ]
 
 export const INFO_TITLE: Record<InfoSectionId, string> = {
@@ -57,7 +59,27 @@ export interface InfoSummaryInput {
   feedCount: number
 }
 
-const fmt = (n: number) => new Intl.NumberFormat('id-ID').format(n)
+/**
+ * Bagian yang isinya kosong dikumpulkan di bawah, supaya tidak tampil setara
+ * dengan yang berisi. Hanya tiga bagian pelengkap yang boleh pindah: abu,
+ * posisi, udara, dan gempa tetap di tempatnya, karena di sana "belum terbaca"
+ * adalah kabar yang harus terlihat.
+ */
+export function infoGroups(i: Pick<InfoSummaryInput, 'population' | 'feedCount'>): {
+  filled: InfoSectionId[]
+  empty: InfoSectionId[]
+} {
+  const isEmpty = (id: InfoSectionId) =>
+    // Level resmi belum punya sumber data sama sekali.
+    id === 'level' ||
+    (id === 'wilayah' && !i.population?.rings.length) ||
+    (id === 'laporan' && i.feedCount === 0)
+  return {
+    filled: INFO_ORDER.filter((id) => !isEmpty(id)),
+    empty: INFO_ORDER.filter(isEmpty),
+  }
+}
+
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)
 
 export function infoSummaries(i: InfoSummaryInput): Record<InfoSectionId, string> {
@@ -68,12 +90,12 @@ export function infoSummaries(i: InfoSummaryInput): Record<InfoSectionId, string
   return {
     abu:
       cap(i.aviationShort) +
-      (i.national ? ` · ${fmt(i.national.total)} aktif se-Indonesia` : ''),
+      (i.national ? ` · ${formatNumber(i.national.total)} aktif se-Indonesia` : ''),
     // Hanya jarak: radius resmi belum tersambung, jadi tidak ada vonis zona.
     posisi:
       i.userKm === null
         ? 'Lokasi belum aktif'
-        : `${fmt(i.userKm < 10 ? Math.round(i.userKm * 10) / 10 : Math.round(i.userKm))} km dari kawah`,
+        : `${formatNumber(i.userKm < 10 ? Math.round(i.userKm * 10) / 10 : Math.round(i.userKm))} km dari kawah`,
     level: 'Belum tersambung ke Badan Geologi',
     udara:
       (band && i.aqi !== null ? `AQI ${formatAqi(i.aqi)}, ${band.label.toLowerCase()}` : 'Kualitas udara belum terbaca') +
@@ -84,11 +106,11 @@ export function infoSummaries(i: InfoSummaryInput): Record<InfoSectionId, string
       ? 'Katalog gempa belum terbaca'
       : i.seismicSample
         ? 'Belum tersambung ke katalog gempa · contoh'
-        : `${fmt(quakes)} kejadian dalam 24 jam`,
+        : `${formatNumber(quakes)} kejadian dalam 24 jam`,
     wilayah: ring
-      ? `${fmt(ring.people)} jiwa dalam ${ring.radiusKm} km dari kawah`
+      ? `${formatNumber(ring.people)} jiwa dalam ${ring.radiusKm} km dari kawah`
       : 'Perkiraan penduduk belum terbaca',
-    laporan: i.feedCount ? `${fmt(i.feedCount)} kabar terbaru` : 'Belum ada kabar',
+    laporan: i.feedCount ? `${formatNumber(i.feedCount)} kabar terbaru` : 'Belum ada kabar',
     panduan: `${i.aviationAction} · darurat 112`,
   }
 }

@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, startTransition, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AppFooter } from './components/AppFooter'
-import { BottomSheet, type SheetMetrics } from './components/BottomSheet'
+import { BottomSheet } from './components/BottomSheet'
 import { DataStateBanner } from './components/DataStateBanner'
 import { DemoPanel } from './components/DemoPanel'
 import { FloatingHeader } from './components/FloatingHeader'
 import { MapControls } from './components/MapControls'
 import { SheetNav, TAB_ORDER, type TabId } from './components/SheetNav'
 import { UpdateBanner } from './components/UpdateBanner'
-import { VolcanoMap } from './components/VolcanoMap'
+import { MapUnavailable } from './components/MapUnavailable'
 import { NotificationSheet } from './components/sheets/NotificationSheet'
 import { VolcanoSheet } from './components/sheets/VolcanoSheet'
 import { ReportSheet } from './components/sheets/ReportSheet'
@@ -23,7 +23,7 @@ import { useDemo } from './hooks/useDemo'
 import { useGeolocation } from './hooks/useGeolocation'
 import { useLiveQuakes } from './hooks/useLiveQuakes'
 import { useVolcanoSelection } from './hooks/useVolcanoSelection'
-import { mapRoom, usesSidePanel } from './lib/layout'
+import { mapRoom, sheetMetrics, usesSidePanel, type SheetMetrics } from './lib/layout'
 import { useNotifications } from './hooks/useNotifications'
 import { useStatsMode } from './hooks/useStatsMode'
 import { useVisitCount } from './hooks/useVisitCount'
@@ -32,6 +32,17 @@ import { useVolcanoFeed } from './hooks/useVolcanoFeed'
 import { sectionLine } from './lib/section'
 import { DATA_STATE_COLORS, DATA_STATE_DIM } from './theme'
 import type { MapLayer } from './types'
+
+/**
+ * Leaflet hampir sepertiga dari seluruh skrip, padahal jawaban utama halaman
+ * ini ada di lembar, bukan di peta. Unduhannya dimulai saat itu juga, tapi
+ * lembar tidak menunggunya. Bila gagal, sisa halaman harus tetap terbaca.
+ */
+const mapModule = import('./components/VolcanoMap').then(
+  (m) => ({ default: m.VolcanoMap }),
+  () => ({ default: MapUnavailable }),
+)
+const VolcanoMap = lazy(() => mapModule)
 
 /**
  * Tebakan awal tinggi kepala mengapung, hanya dipakai untuk gambar pertama
@@ -80,12 +91,9 @@ export default function App() {
   const [reportOpen, setReportOpen] = useState(false)
   const [snap, setSnap] = useState(0)
   const [focus, setFocus] = useState<'gunung' | 'saya'>('gunung')
-  const [sheet, setSheet] = useState<SheetMetrics>({
-    height: 0,
-    wide: false,
-    panelWidth: 0,
-    viewportHeight: window.innerHeight,
-  })
+  const [sheet, setSheet] = useState<SheetMetrics>(() =>
+    sheetMetrics(window.innerWidth, window.innerHeight, 0, HEADER_PX + CHROME_GAP),
+  )
   const notifications = useNotifications()
   const theme = useTheme()
   const appUpdate = useAppUpdate()
@@ -103,8 +111,10 @@ export default function App() {
    * Yang dipakai hanya tinggi masing-masing, bukan letaknya: banner diletakkan
    * di bawah kepala lewat --head-h, jadi letaknya berubah sesudah pengukuran
    * ini, sedangkan ResizeObserver hanya berbunyi saat ukurannya berubah.
+   *
+   * Diukur sebelum gambar pertama, supaya kendali peta langsung di tempatnya.
    */
-  useEffect(() => {
+  useLayoutEffect(() => {
     const head = headRef.current
     const banners = bannersRef.current
     if (!head || !banners) return
@@ -213,12 +223,16 @@ export default function App() {
     if (section) setInfoFocus((prev) => ({ id: section, seq: (prev?.seq ?? 0) + 1 }))
   }, [])
 
+  // Ganti gunung menggambar ulang hampir seluruh halaman. Sebagai transisi,
+  // pekerjaannya dipecah dan peta baru dipindah sesudah halaman tergambar,
+  // jadi layar tidak membeku selama itu.
   const pickVolcano = useCallback(
-    (id: string) => {
-      selectVolcano(id)
-      setTab('status')
-      setFocus('gunung')
-    },
+    (id: string) =>
+      startTransition(() => {
+        selectVolcano(id)
+        setTab('status')
+        setFocus('gunung')
+      }),
     [selectVolcano],
   )
 
@@ -240,23 +254,25 @@ export default function App() {
       data-map-room={mapRoom(sheet.viewportHeight - sheet.height - chromeTop)}
     >
       <div className="app__map">
-        <VolcanoMap
-          volcano={snapshot.volcano}
-          radiusKm={level.radiusKm}
-          layer={layer}
-          accent={aviation.colors.color}
-          geo={geo}
-          ashHeadingDeg={snapshot.ashfall.ashHeadingDeg}
-          windSpeedKmh={snapshot.ashfall.windSpeedKmh ?? 0}
-          advisories={snapshot.ashAdvisories}
-          population={snapshot.population}
-          bmkgEpicentres={snapshot.bmkgEpicentres}
-          usgsQuakes={liveQuakes.quakes}
-          chrome={chrome}
-          focus={focus}
-          tema={theme.tema}
-          sectionEnd={section.end}
-        />
+        <Suspense fallback={<div className="lmap" />}>
+          <VolcanoMap
+            volcano={snapshot.volcano}
+            radiusKm={level.radiusKm}
+            layer={layer}
+            accent={aviation.colors.color}
+            geo={geo}
+            ashHeadingDeg={snapshot.ashfall.ashHeadingDeg}
+            windSpeedKmh={snapshot.ashfall.windSpeedKmh ?? 0}
+            advisories={snapshot.ashAdvisories}
+            population={snapshot.population}
+            bmkgEpicentres={snapshot.bmkgEpicentres}
+            usgsQuakes={liveQuakes.quakes}
+            chrome={chrome}
+            focus={focus}
+            tema={theme.tema}
+            sectionEnd={section.end}
+          />
+        </Suspense>
       </div>
 
       <FloatingHeader

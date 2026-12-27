@@ -3,10 +3,12 @@ import type { AviationStateId } from '../data/aviation'
 import { formatNumber } from '../lib/format'
 import {
   ashAlongSection,
+  boxesOverlap,
   coneAltitudeKm,
   coneFootKm,
   flightLevels,
   kmTicks,
+  labelBox,
   sectionScale,
   type AshSpan,
   type SectionLine,
@@ -112,6 +114,35 @@ export const CrossSection = memo(function CrossSection({
     }
     pts.push(`L${x(foot).toFixed(1)} ${GROUND}Z`)
 
+    const clouds = spans.map((s) => {
+      const left = x(Math.max(s.fromKm, -behindKm))
+      const top = y(s.topKm)
+      return {
+        left,
+        right: left + Math.max(4, x(Math.min(s.toKm, line.spanKm)) - left),
+        top,
+        bottom: top + Math.max(4, y(s.baseKm) - top),
+      }
+    })
+    const ashText = spans.length
+      ? {
+          text: `abu sampai ${formatNumber(Math.round(spans[0].topKm * 1000))} m`,
+          x: Math.min(clouds[0].left + 6, W - 150),
+          y: clouds[0].top - 6,
+        }
+      : null
+    // Garis FL selalu digambar; labelnya mengalah kalau tempatnya sudah
+    // dipakai awan abu atau tulisan puncaknya, supaya keduanya tetap terbaca.
+    const taken = ashText
+      ? [...clouds, labelBox(ashText.text, ashText.x, ashText.y, 'start')]
+      : clouds
+    const levels = flightLevels(scale.altKm).map((f) => {
+      const text = `FL${f.fl} · ${formatNumber(Math.round(f.km * 10) / 10)} km`
+      const textY = y(f.km) - 5
+      const box = labelBox(text, W - RIGHT_PX, textY, 'end')
+      return { ...f, text, textY, showText: !taken.some((t) => boxesOverlap(box, t)) }
+    })
+
     return {
       live,
       scale,
@@ -122,15 +153,15 @@ export const CrossSection = memo(function CrossSection({
       summitY: y(summitKm),
       summitKm,
       ticks: kmTicks(line.spanKm),
-      levels: flightLevels(scale.altKm),
+      levels,
+      clouds,
+      ashText,
     }
   }, [W, advisories, line.bearingDeg, line.spanKm, volcano])
 
   const { scale, spans, x, y, live } = geom
   const userKm = line.userKm
   const onScale = userKm !== null && !line.userOffScale
-  const meX = onScale ? x(userKm) : x(line.spanKm * 0.62)
-  const meY = onScale ? y(coneAltitudeKm(userKm, geom.summitKm)) : GROUND
 
   const skyNote =
     live === null
@@ -183,33 +214,31 @@ export const CrossSection = memo(function CrossSection({
         {geom.levels.map((f) => (
           <g key={f.fl}>
             <line className="xsec__fl" x1="0" x2={W} y1={y(f.km)} y2={y(f.km)} />
-            <text className="xsec__flt" x={W - RIGHT_PX} y={y(f.km) - 5} textAnchor="end">
-              FL{f.fl} · {formatNumber(Math.round(f.km * 10) / 10)} km
-            </text>
+            {f.showText && (
+              <text className="xsec__flt" x={W - RIGHT_PX} y={f.textY} textAnchor="end">
+                {f.text}
+              </text>
+            )}
           </g>
         ))}
 
-        {spans.map((s, i) => {
-          const x1 = x(Math.max(s.fromKm, -LEFT_PX / scale.pxX))
-          const x2 = x(Math.min(s.toKm, line.spanKm))
-          return (
-            <g key={`${volcano.id}:${i}`} className="xsec__cloud">
-              <rect
-                className="xsec__ash"
-                x={x1}
-                y={y(s.topKm)}
-                width={Math.max(4, x2 - x1)}
-                height={Math.max(4, y(s.baseKm) - y(s.topKm))}
-                rx="6"
-              />
-              {i === 0 && (
-                <text className="xsec__asht" x={Math.min(x1 + 6, W - 150)} y={y(s.topKm) - 6}>
-                  abu sampai {formatNumber(Math.round(s.topKm * 1000))} m
-                </text>
-              )}
-            </g>
-          )
-        })}
+        {geom.clouds.map((c, i) => (
+          <g key={`${volcano.id}:${i}`} className="xsec__cloud">
+            <rect
+              className="xsec__ash"
+              x={c.left}
+              y={c.top}
+              width={c.right - c.left}
+              height={c.bottom - c.top}
+              rx="6"
+            />
+            {i === 0 && geom.ashText && (
+              <text className="xsec__asht" x={geom.ashText.x} y={geom.ashText.y}>
+                {geom.ashText.text}
+              </text>
+            )}
+          </g>
+        ))}
 
         {skyNote && (
           <text className="xsec__note" x={x(line.spanKm * 0.55)} y={noteY} textAnchor="middle">
@@ -227,21 +256,17 @@ export const CrossSection = memo(function CrossSection({
           A
         </text>
 
-        <g
-          className="xsec__me"
-          data-zone={onScale ? 'on' : userKm === null ? 'off' : 'far'}
-          transform={`translate(${meX.toFixed(1)} ${meY.toFixed(1)})`}
-        >
-          {userKm === null || onScale ? (
-            <>
-              <circle className="xsec__mehead" cx="0" cy="-19" r="3.4" />
-              <path className="xsec__mebody" d="M0 -15 L0 -6 M0 -6 L-3.5 0 M0 -6 L3.5 0 M-4 -12 L4 -12" />
-              <text className="xsec__met" x="0" y="-28" textAnchor="middle">
-                {userKm === null ? 'Anda di mana?' : `B · Anda ${fmtKm(userKm)} km`}
-              </text>
-            </>
-          ) : null}
-        </g>
+        {/* Tanpa lokasi, tidak ada sosok yang digambar: gambarnya hanya memuat
+            yang diketahui. Aria-label tetap menyebut posisinya belum diketahui. */}
+        {onScale && (
+          <g transform={`translate(${x(userKm).toFixed(1)} ${y(coneAltitudeKm(userKm, geom.summitKm)).toFixed(1)})`}>
+            <circle className="xsec__mehead" cx="0" cy="-19" r="3.4" />
+            <path className="xsec__mebody" d="M0 -15 L0 -6 M0 -6 L-3.5 0 M0 -6 L3.5 0 M-4 -12 L4 -12" />
+            <text className="xsec__met" x="0" y="-28" textAnchor="middle">
+              B · Anda {fmtKm(userKm)} km
+            </text>
+          </g>
+        )}
         {line.userOffScale && userKm !== null && (
           <text className="xsec__met xsec__met--far" x={W - RIGHT_PX} y={GROUND - 12} textAnchor="end">
             Anda {fmtKm(userKm)} km →

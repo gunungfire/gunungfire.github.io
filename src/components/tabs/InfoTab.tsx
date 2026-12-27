@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { AviationStatus } from '../../data/aviation'
 import type { DataStateView } from '../../data/dataState'
 import {
-  INFO_ORDER,
   INFO_TITLE,
+  infoGroups,
   infoSummaries,
   type InfoSectionId,
+  type InfoSummaryInput,
 } from '../../data/infoSummary'
 import type { GeolocationState } from '../../hooks/useGeolocation'
 import type { LiveQuakesState } from '../../hooks/useLiveQuakes'
@@ -47,7 +48,8 @@ interface Props {
 
 interface SectionProps {
   id: InfoSectionId
-  summary: string
+  /** Null untuk bagian tanpa data: judul kelompoknya sudah mengatakannya. */
+  summary: string | null
   open: boolean
   onToggle: (id: InfoSectionId) => void
   children: ReactNode
@@ -56,7 +58,10 @@ interface SectionProps {
 function InfoSection({ id, summary, open, onToggle, children }: SectionProps) {
   const bodyId = `info-${id}-isi`
   return (
-    <section className={`isec${open ? ' isec--open' : ''}`} id={`info-${id}`}>
+    <section
+      className={`isec${open ? ' isec--open' : ''}${summary === null ? ' isec--empty' : ''}`}
+      id={`info-${id}`}
+    >
       <h2 className="isec__h">
         <button
           type="button"
@@ -66,7 +71,7 @@ function InfoSection({ id, summary, open, onToggle, children }: SectionProps) {
           onClick={() => onToggle(id)}
         >
           <span className="isec__t">{INFO_TITLE[id]}</span>
-          <span className="isec__a">{summary}</span>
+          {summary !== null && <span className="isec__a">{summary}</span>}
           <span className="isec__chev" aria-hidden="true" />
         </button>
       </h2>
@@ -135,7 +140,7 @@ export function InfoTab({
     [geo.fix, snapshot.volcano],
   )
 
-  const summary = infoSummaries({
+  const summaryInput: InfoSummaryInput = {
     aviationShort: aviation.short,
     aviationAction: aviation.action,
     national: snapshot.ashNational,
@@ -146,7 +151,9 @@ export function InfoTab({
     seismicSample: snapshot.provenance.seismic === 'sample',
     population: snapshot.population,
     feedCount: snapshot.feed.length,
-  })
+  }
+  const summary = infoSummaries(summaryInput)
+  const { filled, empty } = infoGroups(summaryInput)
 
   const body: Record<InfoSectionId, () => ReactNode> = {
     abu: () => (
@@ -215,11 +222,25 @@ export function InfoTab({
 
   return (
     <div className="infoview">
-      {INFO_ORDER.map((id) => (
-        <InfoSection key={id} id={id} summary={summary[id]} open={open.has(id)} onToggle={toggle}>
-          {open.has(id) ? body[id]() : null}
-        </InfoSection>
-      ))}
+      {/* Satu daftar ber-key, bukan dua: bagian yang datanya baru masuk pindah
+          kelompok tanpa dibuat ulang, jadi yang sedang terbuka tetap terbuka. */}
+      {[...filled, ...(empty.length ? (['judul-kosong'] as const) : []), ...empty].map((id) =>
+        id === 'judul-kosong' ? (
+          <p key={id} className="isec__group">
+            Belum ada data
+          </p>
+        ) : (
+          <InfoSection
+            key={id}
+            id={id}
+            summary={empty.includes(id) ? null : summary[id]}
+            open={open.has(id)}
+            onToggle={toggle}
+          >
+            {open.has(id) ? body[id]() : null}
+          </InfoSection>
+        ),
+      )}
 
       <button type="button" className="notifrow" onClick={onOpenNotifications}>
         <span className="notifrow__body">

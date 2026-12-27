@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { formatDuration, formatFeedTime } from './format.ts'
+import { formatDecimal, formatDuration, formatFeedTime, formatNumber } from './format.ts'
 
 // 7 Sep 2026 10.30 WIB
 const now = '2026-09-07T03:30:00Z'
@@ -10,6 +10,15 @@ test('umur lebih dari sehari ditulis dalam hari', () => {
   assert.equal(formatDuration(53 * 60 + 10), '2 hari 5 jam')
   assert.equal(formatDuration(48 * 60), '2 hari')
   assert.equal(formatDuration(24 * 60), '1 hari')
+})
+
+test('angka memakai titik ribuan dan koma desimal', () => {
+  assert.equal(formatNumber(1200), '1.200')
+  assert.equal(formatDecimal(3.14), '3,1')
+  // Jumlah desimal yang berbeda tidak boleh memakai pemformat yang sama.
+  assert.equal(formatDecimal(3.14, 2), '3,14')
+  assert.equal(formatDecimal(3, 0), '3')
+  assert.equal(formatDecimal(3.14), '3,1')
 })
 
 test('umur di bawah sehari tetap dalam jam dan menit', () => {
